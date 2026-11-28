@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "826278947185",
+    "project_id": "ain-emp-app",
+    "storage_bucket": "ain-emp-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:826278947185:android:dd2f1750d2e3da90fc6ed0",
+        "android_client_info": {
+          "package_name": "com.ainteam"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpWgV0mvKdCngKGsFqhPAmwNwP5ClPSYo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

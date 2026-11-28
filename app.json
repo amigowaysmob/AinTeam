@@ -1,0 +1,93 @@
+{
+  "expo": {
+    "name": "AINTeam",
+    "slug": "ainteam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/ain-app-icon.png",
+    "scheme": "ainteams",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "signingConfig": {
+      "keystorePath": "./ainteam.jks",
+      "keystorePassword": "ainteam",
+      "keyAlias": "ainteam",
+      "keyPassword": "ainteam"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ainteam",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "This app needs camera access to take photos",
+        "NSPhotoLibraryUsageDescription": "This app needs photo library access to upload images",
+        "NSMicrophoneUsageDescription": "This app needs microphone access to record audio",
+        "NSLocationWhenInUseUsageDescription": "This app needs your location to verify you're at your work site when you punch in or out.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs background location access to automatically punch you out when you leave your work zone.",
+        "UIBackgroundModes": ["location"]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/ain-app-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ainteam",
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json",
+      "useNextNotificationsApi": true,
+      "permissions": [
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "USE_FULL_SCREEN_INTENT",
+        "VIBRATE",
+        "WAKE_LOCK",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/ain-app-icon.png"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "expo-router",
+      "expo-camera",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow AINTeam to access your location in the background to auto punch-out when you leave your work zone.",
+          "locationWhenInUsePermission": "Allow AINTeam to access your location to verify your work site when punching in or out.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/ain-splash.png",
+          "imageWidth": 150,
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {}
+    }
+  }
+}

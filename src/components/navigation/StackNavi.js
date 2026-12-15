@@ -19,6 +19,7 @@ import EmployeeProfile from "../EmployeeProfile";
 import TaskAnalytics from "../EmployeeTaskAnaliytics";
 import ExternalChat from "../ExternalChat";
 import forgetotpVerfication from "../forgetotpVerfication";
+import ForwardScreen from "../ForwardScreen";
 import GroupChatScreen from "../GroupChatScreen";
 import HolidayManagement from "../HolidayManagement";
 import LeaveManagement from "../LeaveManagement";
@@ -144,6 +145,7 @@ export default function StackNavi() {
        <Stack.Screen name="AdminAttendanceDetails" component={AdminAttendanceDetails}/>  
        <Stack.Screen name="AdminEmployeeAttendanceDetail" component={AdminEmployeeAttendanceDetail}/>
        <Stack.Screen name="TaskMessages" component={TaskMessages} />
+       <Stack.Screen name="ForwardScreen" component={ForwardScreen} />
 
     </Stack.Navigator> 
   );

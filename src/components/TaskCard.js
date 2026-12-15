@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Animated,
@@ -83,36 +83,101 @@ export default function TaskCard({ task, loadData, statusList }) {
             loadData();
         });
     };
-    const handleUpdateStatus = async (sta) => {
-        setLoading(true);
-        try {
-            const formData = new FormData();
-            formData.append("id", task.id);
-            formData.append("status", sta);
-            formData.append("user_id", profileDetails?.id);
+    const employeeStatuses = [
+ 
+    { label: "Completed", value: "4" },
+    { label: "Rework", value: "5" },
+];
 
-            const response = await fetch(`${BASE_URL}app-employee-update-task`, {
+const handleUpdateStatus = async (sta) => {
+    if (!task?.id || !profileDetails?.id) {
+        showToast("Task ID or User ID is missing", "error");
+        return;
+    }
+
+    setLoading(true);
+
+    try {
+        const formData = new FormData();
+
+        formData.append("ticket_id", String(task.id));
+        formData.append("user_id", String(profileDetails.id));
+        formData.append("status", String(sta));
+
+        console.log("Updating task status:", {
+            ticket_id: task.id,
+            user_id: profileDetails.id,
+            status: sta,
+        });
+
+        const response = await fetch(
+            `${BASE_URL}app-employee-update-task`,
+            {
                 method: "POST",
-                headers: { Accept: "application/json" },
+                headers: {
+                    Accept: "application/json",
+                },
                 body: formData,
-            });
-
-            const result = await response.json();
-
-            if (result?.success) {
-                loadData();
-                showToast(result.message || t("task_updated_successfully"), "success");
-            } else {
-                showToast(result?.message || t("failed_to_update_task"), "error");
             }
-        } catch (err) {
-            console.log(err);
-            showToast(t("something_went_wrong"), "error");
-        } finally {
-            setLoading(false);
+        );
+
+        const result = await response.json();
+
+        console.log("Task update response:", result);
+
+        if (result?.success === true) {
+            showToast(
+                result.message || "Task status updated successfully",
+                "success"
+            );
+
             setShowStatusModal(false);
+            await loadData();
+        } else {
+            showToast(
+                result?.message || "Failed to update task status",
+                "error"
+            );
         }
-    };
+    } catch (error) {
+        console.log("Task status update error:", error);
+        showToast("Something went wrong", "error");
+    } finally {
+        setLoading(false);
+    }
+};
+//     const handleUpdateStatus = async (sta) => {
+//         setLoading(true);
+//         try {
+//             const formData = new FormData();
+//             // formData.append("id", task.id);
+//             // formData.append("status", sta);
+//             formData.append("ticket_id", task.id);
+// formData.append("status", sta);
+//             formData.append("user_id", profileDetails?.id);
+
+//             const response = await fetch(`${BASE_URL}app-employee-update-task`, {
+//                 method: "POST",
+//                 headers: { Accept: "application/json" },
+//                 body: formData,
+//             });
+
+//             const result = await response.json();
+
+//             if (result?.success) {
+//                 loadData();
+//                 showToast(result.message || t("task_updated_successfully"), "success");
+//             } else {
+//                 showToast(result?.message || t("failed_to_update_task"), "error");
+//             }
+//         } catch (err) {
+//             console.log(err);
+//             showToast(t("something_went_wrong"), "error");
+//         } finally {
+//             setLoading(false);
+//             setShowStatusModal(false);
+//         }
+//     };
 
     return (
         <>
@@ -173,13 +238,20 @@ export default function TaskCard({ task, loadData, statusList }) {
             }]}>
                 {t("chats")}
             </Text>
-            <StatusSelectModal
+            {/* <StatusSelectModal
                 currentStatus={task?.status}
                 visible={showStatusModal}
                 statuses={statusList || []}
                 onClose={() => setShowStatusModal(false)}
                 onSelect={(status) => handleUpdateStatus(status)}
-            />
+            /> */}
+            <StatusSelectModal
+    currentStatus={task?.status}
+    visible={showStatusModal}
+    statuses={employeeStatuses}
+    onClose={() => setShowStatusModal(false)}
+    onSelect={handleUpdateStatus}
+/>
             <TaskDetailModal
                 visible={showDetailModal}
                 task={task}

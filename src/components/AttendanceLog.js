@@ -5,10 +5,11 @@ import dayjs from "dayjs";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as Sharing from "expo-sharing";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator, Alert, FlatList, Image,
   Keyboard,
+  KeyboardAvoidingView,
   Modal, Platform,
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput,
   ToastAndroid,
@@ -95,6 +96,153 @@ const notify = (message) => {
     Alert.alert(String(message)); // iOS fallback only
   }
 };
+// ---------- Working-hours chart helpers (UI only) ----------
+const CHART_H = hp(20);
+const TICKS = [10, 8, 6, 4, 2, 0];
+const BAR_W = wp(5.6);
+const LABEL_W = hp(14);
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const BAR_KINDS = {
+  off: { bg: "#F3EEF1", text: "#9A8F96" },
+  absent: { bg: "#FDE7E9", text: "#D32F2F" },
+  leave: { bg: "#F1E7F7", text: "#8E44AD" },
+};
+
+// "8h 30m" | "08:30" | "08:30:00" | "45m" | "8.5" -> minutes
+const parseDuration = (str) => {
+  const s = String(str ?? "").trim();
+  if (!s || s === "--") return 0;
+  const hm = /^(\d{1,3}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (hm) return parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10);
+  const h = /(\d+(?:\.\d+)?)\s*h/i.exec(s);
+  const m = /(\d+)\s*m/i.exec(s);
+  if (h || m) {
+    return Math.round((h ? parseFloat(h[1]) : 0) * 60 + (m ? parseInt(m[1], 10) : 0));
+  }
+  const n = parseFloat(s);
+  return Number.isNaN(n) ? 0 : Math.round(n * 60);
+};
+
+// minutes -> "38:24"
+const fmtHM = (mins) => {
+  const m = Math.max(0, Math.round(mins || 0));
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+
+const getBar = (item) => {
+  if (!item || item.is_future) return null;
+  const status = (item.status || "").toLowerCase().trim();
+  if (status === "holiday") return { kind: "off", label: "Holiday" };
+  if (status === "weekend" || status === "week off") return { kind: "off", label: "Week off" };
+  if (status === "leave") return { kind: "leave", label: "Leave" };
+  if (status === "absent") return { kind: "absent", label: "Absent" };
+  const minutes = parseDuration(item.worked);
+  if (minutes > 0) return { kind: "bar", minutes };
+  return null;
+};
+
+const WorkingHoursChart = ({
+  slots,
+  rangeLabel,
+  totalText,
+  overtimeText,
+  canPrev,
+  canNext,
+  onPrev,
+  onNext,
+}) => (
+  <View style={styles.whCard}>
+    <View style={styles.whHeader}>
+      <Text style={styles.whTitle}>Working Hours</Text>
+      <View style={styles.rangePill}>
+        <Pressable disabled={!canPrev} onPress={onPrev} hitSlop={8}>
+          <Ionicons name="chevron-back" size={wp(3.6)} color={canPrev ? COLORS.primary : "#ccc"} />
+        </Pressable>
+        <Text style={styles.rangeText}>{rangeLabel}</Text>
+        <Pressable disabled={!canNext} onPress={onNext} hitSlop={8}>
+          <Ionicons name="chevron-forward" size={wp(3.6)} color={canNext ? COLORS.primary : "#ccc"} />
+        </Pressable>
+      </View>
+    </View>
+
+    <View style={styles.whStatsBox}>
+      <View style={styles.whStatRow}>
+        <Ionicons name="time-outline" size={wp(4.2)} color={COLORS.primary} />
+        <Text style={styles.whStatLabel}>Total Hours :</Text>
+        <Text style={styles.whStatValue}>{totalText} hrs</Text>
+      </View>
+      <View style={styles.whStatRow}>
+        <Ionicons name="time-outline" size={wp(4.2)} color="#E8920C" />
+        <Text style={styles.whStatLabel}>Overtime :</Text>
+        <Text style={styles.whStatValue}>{overtimeText} hrs</Text>
+      </View>
+    </View>
+
+    <View style={styles.whPlotWrap}>
+      {/* y axis */}
+      <View style={{ width: wp(8), height: CHART_H }}>
+        {TICKS.map((tk, i) => (
+          <Text key={tk} style={[styles.whTick, { top: (i * CHART_H) / 5 - hp(0.9) }]}>
+            {tk}h
+          </Text>
+        ))}
+      </View>
+
+      {/* plot */}
+      <View style={{ flex: 1, height: CHART_H }}>
+        {TICKS.map((tk, i) => (
+          <View key={tk} style={[styles.whGrid, { top: (i * CHART_H) / 5 }]} />
+        ))}
+
+        <View style={styles.whBarsRow}>
+          {DAY_NAMES.map((name, i) => {
+            const bar = getBar(slots[i]?.item);
+            let content = null;
+
+            if (bar?.kind === "bar") {
+              const h = Math.max(Math.min(bar.minutes / 60 / 10, 1) * CHART_H, wp(2));
+              content = <View style={[styles.whBar, { height: h, backgroundColor: COLORS.primary }]} />;
+            } else if (bar) {
+              const c = BAR_KINDS[bar.kind];
+              content = (
+                <View style={[styles.whBar, { height: CHART_H, backgroundColor: c.bg }]}>
+                  <Text numberOfLines={1} style={[styles.whBarLabel, { color: c.text }]}>
+                    {bar.label}
+                  </Text>
+                </View>
+              );
+            }
+
+            return (
+              <View key={name} style={styles.whBarCell}>
+                {content}
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+
+    <View style={styles.whDaysRow}>
+      <View style={{ width: wp(8) }} />
+      <View style={styles.whDaysInner}>
+        {DAY_NAMES.map((n) => (
+          <Text key={n} style={styles.whDayText}>
+            {n}
+          </Text>
+        ))}
+      </View>
+    </View>
+  </View>
+);
+
+const TotalBox = ({ value, label, bg, color }) => (
+  <View style={[styles.taBox, { backgroundColor: bg }]}>
+    <Text style={[styles.taValue, { color }]}>{value ?? 0}</Text>
+    <Text style={[styles.taLabel, { color }]}>{label}</Text>
+  </View>
+);
 export default function AttendanceLog() {
   const navigation = useNavigation();
   const profileDetails = useSelector((state) => state?.auth?.profileDetails?.data);
@@ -283,7 +431,60 @@ const onTimeChange = (event, date) => {
     [monthOptions, selectedMonth],
   );
   
+  // ---- weekly chart data (UI only) ----
+  const [weekIdx, setWeekIdx] = useState(0);
 
+  const weeks = useMemo(() => {
+    const map = {};
+    days.forEach((item) => {
+      const dayNum = parseInt(item.date?.split(" ")[0], 10);
+      if (!dayNum) return;
+      const d = new Date(selectedYear, selectedMonth - 1, dayNum);
+      const start = new Date(d);
+      start.setDate(d.getDate() - d.getDay());
+      start.setHours(0, 0, 0, 0);
+      const key = start.getTime();
+      if (!map[key]) map[key] = { start, slots: Array(7).fill(null) };
+      map[key].slots[d.getDay()] = { item, date: d };
+    });
+    return Object.values(map).sort((a, b) => a.start - b.start);
+  }, [days, selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    if (!weeks.length) return;
+    const now = new Date();
+    let idx = 0;
+    if (now.getFullYear() === selectedYear && now.getMonth() + 1 === selectedMonth) {
+      const f = weeks.findIndex((w) => {
+        const end = new Date(w.start);
+        end.setDate(end.getDate() + 6);
+        end.setHours(23, 59, 59, 999);
+        return now >= w.start && now <= end;
+      });
+      if (f >= 0) idx = f;
+    }
+    setWeekIdx(idx);
+  }, [weeks, selectedMonth, selectedYear]);
+
+  const currentWeek = weeks[Math.min(weekIdx, Math.max(weeks.length - 1, 0))];
+
+  const weekRangeLabel = useMemo(() => {
+    if (!currentWeek) return "--";
+    const end = new Date(currentWeek.start);
+    end.setDate(end.getDate() + 6);
+    return `${dayjs(currentWeek.start).format("D MMM")} - ${dayjs(end).format("D MMM")}`;
+  }, [currentWeek]);
+
+  const weekStats = useMemo(() => {
+    let total = 0;
+    let extra = 0;
+    (currentWeek?.slots || []).forEach((s) => {
+      if (!s) return;
+      total += parseDuration(s.item.worked);
+      extra += parseDuration(s.item.extra_text);
+    });
+    return { total, extra };
+  }, [currentWeek]);
   const loadAttendance = useCallback(async () => {
     
     if (!employeeId) {
@@ -953,6 +1154,17 @@ const renderDayRow = useCallback(({ item }) => {
     const breaks = item.breaks || [];
     
     // const hasPunches = punches.length > 0;
+    const firstPunch = attendancePunches[0];
+const lastPunch = attendancePunches[attendancePunches.length - 1];
+const checkInText = firstPunch?.in || "--:--";
+const checkOutText =
+  lastPunch && !lastPunch.missing && lastPunch.out ? lastPunch.out : "--:--";
+const workedText = item.worked && item.worked !== "--" ? item.worked : "--";
+const checkInColor = item.late_text ? "#8E3B7A" : "#2E9E5B";
+const workedColor =
+  item.late_text || String(item.status || "").toLowerCase().includes("half")
+    ? "#E8920C"
+    : "#2E9E5B";
     const isFuture = !!item.is_future;
     const statusKey = (item.status || "").toLowerCase().trim();
 const noRequestStatuses = ["week off", "weekend", "holiday", "leave"];
@@ -1096,37 +1308,53 @@ const openViewFor = (req, status) =>
 
     return (
       <View style={[styles.dayRow, isFuture && { opacity: 0.5 }]}>
-        <View style={[styles.dayAccent, { backgroundColor: isFuture ? "#ddd" : statusStyle.color }]} />
-
         <View style={styles.dayContent}>
-          {/* top: date badge, day + status, worked time */}
-          <View style={styles.dayTopRow}>
-            <View style={styles.dayDateBadge}>
-              <Text style={styles.dayNumber}>{item.date?.split(" ")[0]}</Text>
-              <Text style={styles.dayMonth}>{item.date?.split(" ")[1]}</Text>
-            </View>
-
-            <View style={{ flex: 1, marginLeft: wp(3) }}>
-              <Text style={styles.dayName}>{item.day}</Text>
-              {!isFuture && (
-                <View style={[styles.statusPill, { backgroundColor: statusStyle.bg }]}>
-                  <Ionicons name={statusStyle.icon} size={wp(3.4)} color={statusStyle.color} />
-                  <Text numberOfLines={1} style={[styles.statusPillText, { color: statusStyle.color }]}>
-                    {item.status || "Pending"}
-                  </Text>
-                </View>
-              )}
+          {/* heading: date + status tag */}
+          <View style={styles.dayHeadRow}>
+            <View style={styles.dayHeadLeft}>
+              <View
+                style={[
+                  styles.dayHeadBar,
+                  { backgroundColor: isFuture ? "#ddd" : statusStyle.color },
+                ]}
+              />
+              <Text style={styles.dayHeadText} numberOfLines={1}>
+                {`${item.day || ""}, ${item.date || ""}, ${selectedYear}`}
+              </Text>
             </View>
 
             {!isFuture && (
-              <View style={styles.workedBox}>
-                <Text style={styles.workedLabel}>Worked</Text>
-                <Text style={[styles.workedValue, item.worked === "--" && { color: "#bbb" }]}>
-                  {item.worked || "--"}
+              <View
+                style={[
+                  styles.statusPill,
+                  { backgroundColor: statusStyle.bg, flexShrink: 1, marginLeft: wp(2) },
+                ]}
+              >
+                <Ionicons name={statusStyle.icon} size={wp(3.4)} color={statusStyle.color} />
+                <Text numberOfLines={1} style={[styles.statusPillText, { color: statusStyle.color }]}>
+                  {item.status || "Pending"}
                 </Text>
               </View>
             )}
           </View>
+
+          {/* Check In / Check Out / Working Hr's */}
+          {!isFuture && (
+            <View style={styles.dayStatsRow}>
+              <View style={styles.dayStatCell}>
+                <Text style={[styles.dayStatValue, { color: checkInColor }]}>{checkInText}</Text>
+                <Text style={styles.dayStatLabel}>Check In</Text>
+              </View>
+              <View style={styles.dayStatCell}>
+                <Text style={[styles.dayStatValue, { color: "#2E9E5B" }]}>{checkOutText}</Text>
+                <Text style={styles.dayStatLabel}>Check Out</Text>
+              </View>
+              <View style={styles.dayStatCell}>
+                <Text style={[styles.dayStatValue, { color: workedColor }]}>{workedText}</Text>
+                <Text style={styles.dayStatLabel}>Working Hr's</Text>
+              </View>
+            </View>
+          )}
 
           {/* late / extra / permission chips */}
           {!isFuture && (item.late_text || item.extra_text || item.permission_text) ? (
@@ -1464,7 +1692,47 @@ const openViewFor = (req, status) =>
       : "";
 
     return (
+
       <>
+             {/* Working hours chart */}
+        <WorkingHoursChart
+          slots={currentWeek?.slots || Array(7).fill(null)}
+          rangeLabel={weekRangeLabel}
+          totalText={fmtHM(weekStats.total)}
+          overtimeText={fmtHM(weekStats.extra)}
+          canPrev={weekIdx > 0}
+          canNext={weekIdx < weeks.length - 1}
+          onPrev={() => setWeekIdx((i) => Math.max(i - 1, 0))}
+          onNext={() => setWeekIdx((i) => Math.min(i + 1, weeks.length - 1))}
+        />
+
+        {/* Total attendance */}
+        {monthlyStats && (
+          <View style={styles.taCard}>
+            <View style={styles.whHeader}>
+              <Text style={styles.whTitle}>
+                Total Attendance <Text style={styles.whSub}>(Days)</Text>
+              </Text>
+              <View style={styles.rangePill}>
+                <Text style={styles.rangeText}>{`${selectedMonthLabel} ${selectedYear}`}</Text>
+              </View>
+            </View>
+
+            <View style={styles.taRow}>
+              <TotalBox value={monthlyStats.present_days} label="Present" bg="#E6F4EA" color="#2E7D32" />
+              <TotalBox value={monthlyStats.late_days} label="Late Login" bg="#FFF1CF" color="#B7791F" />
+              <TotalBox value={monthlyStats.absent_days} label="Absent" bg="#FDE7E9" color="#D32F2F" />
+            </View>
+
+            <View style={[styles.statsGrid, { marginTop: hp(1.4), marginBottom: 0 }]}>
+              <StatChip small label="Half day" value={monthlyStats.half_days} color="#e67e22" />
+              <StatChip small label="Leave" value={monthlyStats.leave_days} color="#9b59b6" />
+              <StatChip small label="Permission" value={monthlyStats.permission_days} color="#6d28d9" />
+              <StatChip small label="Holiday" value={monthlyStats.holiday_days} color="#3498db" />
+              <StatChip small label="Week off" value={monthlyStats.weekend_days} color="#7f8c8d" />
+            </View>
+          </View>
+        )}
         {/* Month / Year selector row */}
         <View style={styles.selectorRow}>
           <View style={{ flex: 1, marginRight: wp(2) }}>
@@ -1660,9 +1928,11 @@ const openViewFor = (req, status) =>
           )}
         </Pressable>
 
-        <View style={styles.sectionTitleRow}>
-          <Ionicons name="list-outline" size={wp(4)} color="#333" />
-          <Text style={styles.sectionTitle}>  Daily log</Text>
+               <View style={[styles.whHeader, { marginBottom: hp(1.2) }]}>
+          <Text style={styles.whTitle}>Attendance Daily</Text>
+          <View style={styles.rangePill}>
+            <Text style={styles.rangeText}>{`${selectedMonthLabel} ${selectedYear}`}</Text>
+          </View>
         </View>
       </>
     );
@@ -1679,7 +1949,11 @@ const openViewFor = (req, status) =>
     monthlyStats,
     downloadingPdf,
     handleDownloadPdf,
-   
+       weeks,
+    weekIdx,
+    currentWeek,
+    weekRangeLabel,
+    weekStats,
   ]);
 
   return (
@@ -1787,14 +2061,22 @@ const openViewFor = (req, status) =>
     statusBarTranslucent
     onRequestClose={() => setRequestItem(null)}
   >
+    <KeyboardAvoidingView
+  style={{ flex: 1 }}
+  behavior={Platform.OS === "ios" ? "padding" : "height"}
+>
     <View style={styles.mpOverlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={() => setRequestItem(null)} />
 
       <View style={styles.mpCard}>
         <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
+  style={{ flexGrow: 0 }}
+  keyboardShouldPersistTaps="handled"
+  keyboardDismissMode="on-drag"
+  showsVerticalScrollIndicator={false}
+  nestedScrollEnabled={true}
+  contentContainerStyle={{ paddingBottom: 40 }}
+>
           <View style={styles.mpTitleRow}>
             <Text style={styles.mpTitle}>{requestItem?.date}</Text>
             <Text style={styles.mpDay}>{requestItem?.day}</Text>
@@ -1992,7 +2274,7 @@ const openViewFor = (req, status) =>
                 />
               ) : null}
 <Text style={styles.mpLabel}>Reason</Text>
-<TextInput
+{/* <TextInput
   style={[styles.mpReason, errAbout("reason") && styles.mpInputError]}
   value={requestReason}
   onChangeText={(t) => {
@@ -2002,6 +2284,28 @@ const openViewFor = (req, status) =>
   placeholder="Forgot to punch / technical issue..."
   placeholderTextColor="#aaa"
   multiline
+/> */}
+<TextInput
+  style={[
+    styles.mpReason,
+    errAbout("reason") && styles.mpInputError,
+    {
+      color: "#222222",
+      backgroundColor: "#FFFFFF",
+      fontSize: 14,
+      textAlignVertical: "top",
+    },
+  ]}
+  value={requestReason}
+  onChangeText={(t) => {
+    setRequestReason(t);
+    setFormError(null);
+  }}
+  placeholder="Forgot to punch / technical issue..."
+  placeholderTextColor="#999999"
+  multiline={true}
+  editable={true}
+  selectionColor="#963879"
 />
 
               <Text style={styles.mpLabel}>Proof</Text>
@@ -2042,6 +2346,7 @@ const openViewFor = (req, status) =>
         </ScrollView>
       </View>
     </View>
+  </KeyboardAvoidingView>
   </Modal>
 ) : null}
 
@@ -2174,8 +2479,8 @@ const openViewFor = (req, status) =>
 }
 
 // small presentational helper for the stats grid
-const StatChip = ({ label, value, color }) => (
-  <View style={styles.statChip}>
+const StatChip = ({ label, value, color, small }) => (
+  <View style={[styles.statChip, small && styles.statChipSmall]}>
     <Text style={[styles.statChipValue, { color }]}>{value ?? 0}</Text>
     <Text style={styles.statChipLabel}>{label}</Text>
   </View>
@@ -2672,6 +2977,17 @@ mpInput: {
   color: "#222",
   fontFamily: "Poppins_500Medium",
 },
+mpReason: {
+  minHeight: 90,
+  borderWidth: 1,
+  borderColor: "#DDDDDD",
+  borderRadius: 10,
+  padding: 12,
+  color: "#222222",
+  backgroundColor: "#FFFFFF",
+  fontSize: 14,
+  textAlignVertical: "top",
+},
 mpProofBtn: {
   flexDirection: "row",
   alignItems: "center",
@@ -2799,4 +3115,111 @@ smallPill: {
 smallPillText: {
   fontSize: wp(2.4),
 },
+  // ---- Working hours chart ----
+  whCard: {
+    backgroundColor: "#fff",
+    borderRadius: wp(4),
+    padding: wp(4),
+    marginTop: hp(2),
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  whHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  whTitle: { fontSize: wp(4), fontFamily: "Poppins_700Bold", color: "#222" },
+  whSub: { fontSize: wp(3), fontFamily: "Poppins_400Regular", color: "#999" },
+  rangePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E6E1E4",
+    borderRadius: wp(2),
+    paddingVertical: hp(0.5),
+    paddingHorizontal: wp(2),
+  },
+  rangeText: {
+    fontSize: wp(2.8),
+    fontFamily: "Poppins_500Medium",
+    color: "#444",
+    marginHorizontal: wp(1.5),
+  },
+  whStatsBox: {
+    backgroundColor: "#FBF8FA",
+    borderRadius: wp(3),
+    padding: wp(3),
+    marginTop: hp(1.5),
+  },
+  whStatRow: { flexDirection: "row", alignItems: "center", paddingVertical: hp(0.4) },
+  whStatLabel: { fontSize: wp(3), color: "#777", fontFamily: "Poppins_400Regular", marginLeft: wp(2) },
+  whStatValue: { fontSize: wp(3.2), color: "#222", fontFamily: "Poppins_700Bold", marginLeft: wp(1.5) },
+  whPlotWrap: { flexDirection: "row", marginTop: hp(2.5) },
+  whTick: { position: "absolute", left: 0, fontSize: wp(2.4), color: "#aaa", fontFamily: "Poppins_400Regular" },
+  whGrid: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#F0ECEE" },
+  whBarsRow: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    flexDirection: "row",
+  },
+  whBarCell: { flex: 1, height: CHART_H, alignItems: "center", justifyContent: "flex-end" },
+  whBar: { width: BAR_W, borderRadius: BAR_W / 2 },
+  whBarLabel: {
+    position: "absolute",
+    width: LABEL_W,
+    height: hp(2.4),
+    lineHeight: hp(2.4),
+    left: (BAR_W - LABEL_W) / 2,
+    top: (CHART_H - hp(2.4)) / 2,
+    textAlign: "center",
+    fontSize: wp(2.5),
+    fontFamily: "Poppins_600SemiBold",
+    transform: [{ rotate: "-90deg" }],
+  },
+  whDaysRow: { flexDirection: "row", marginTop: hp(1) },
+  whDaysInner: { flex: 1, flexDirection: "row" },
+  whDayText: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: wp(2.8),
+    color: "#777",
+    fontFamily: "Poppins_500Medium",
+  },
+
+  // ---- Total attendance ----
+  taCard: {
+    backgroundColor: "#fff",
+    borderRadius: wp(4),
+    padding: wp(4),
+    marginTop: hp(1.8),
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  taRow: { flexDirection: "row", marginTop: hp(1.5) },
+  taBox: {
+    flex: 1,
+    borderRadius: wp(3),
+    paddingVertical: hp(1.4),
+    alignItems: "center",
+    marginHorizontal: wp(1),
+  },
+  taValue: { fontSize: wp(5.5), fontFamily: "Poppins_700Bold" },
+  taLabel: { fontSize: wp(2.8), fontFamily: "Poppins_500Medium", marginTop: 2 },
+  statChipSmall: { width: "19%" },
+
+  // ---- Attendance daily card ----
+  dayHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  dayHeadLeft: { flex: 1, flexDirection: "row", alignItems: "center" },
+  dayHeadBar: { width: wp(1), height: hp(2), borderRadius: wp(0.5), marginRight: wp(2) },
+  dayHeadText: { flexShrink: 1, fontSize: wp(3.2), color: "#222", fontFamily: "Poppins_600SemiBold" },
+  dayStatsRow: { flexDirection: "row", marginTop: hp(1.6) },
+  dayStatCell: { flex: 1, alignItems: "center" },
+  dayStatValue: { fontSize: wp(3.6), fontFamily: "Poppins_700Bold" },
+  dayStatLabel: { fontSize: wp(2.6), color: "#999", fontFamily: "Poppins_400Regular", marginTop: 2 },
 });

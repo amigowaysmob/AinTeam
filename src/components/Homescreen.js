@@ -664,7 +664,6 @@ import {
 import { fetchData } from "./api/Api";
 import AttendanceManagement from "./AttendanceManagement";
 import BackgroundLocationDisclosure from "./BackgroundLocationDisclosure";
-import CreateTaskButton from "./CreateTaskButton";
 import ForegroundLocationDisclosure from "./Foregroundlocationdisclosure";
 import Header from "./Header";
 import InAppNotificationModal from "./InappNotification";
@@ -731,15 +730,22 @@ export default function Homescreen() {
   const [appImages, setAppImages] = useState({});
 
   const fetchAppImages = async () => {
-    try {
-      const res = await fetchData("app-employee-images", "POST", {}); // common images api
-      if (res?.text === "Success") {
-        setAppImages(res.data ?? {});
-      }
-    } catch (error) {
-      console.log("App images error:", error);
+  try {
+    const res = await fetchData("get-app-images", "GET");
+    console.log("APP IMAGES FULL RESPONSE:", JSON.stringify(res, null, 2));
+
+    if (res?.success && Array.isArray(res.data)) {
+      const imageMap = {};
+      res.data.forEach((img) => {
+        imageMap[img.name] = img.url;
+      });
+      setAppImages(imageMap);
     }
-  };
+  } catch (error) {
+    console.log("App images error:", error);
+  }
+};
+  
 
   useEffect(() => {
     fetchAppImages();
@@ -969,6 +975,7 @@ export default function Homescreen() {
         user_id: employeeId,
         lang: lang || "en",
       });
+      console.log("HOMEPAGE FULL RESPONSE:", JSON.stringify(response, null, 2));
       if (
         response?.text === "Success" ||
         response?.text === "Fetched successfully"
@@ -1045,22 +1052,24 @@ export default function Homescreen() {
   };
 
   const headerData = {
-    greeting: empDetails?.welcome_text, // Header falls back to time-based greeting
-    name: empDetails?.name || profileDetails?.name,
-    title: empDetails?.branch_name || siteDetails?.name || "Madurai Branch",
-    subtitle:
-      empDetails?.designation || empDetails?.employee_id || "Sales Executive",
-    avatarUrl:
-      empDetails?.profile_image ||
-      profileDetails?.profile_image ||
-      profileDetails?.photo ||
-      null,
-    logoUrl:
-      getSection(homepageData, "header_logo") || siteDetails?.["header-logo"],
-    notificationCount: Number(homepageData?.notification_count) || 0,
-    chatCount: Number(homepageData?.chat_count) || 0,
-    bannerUrl: headerImageUrl || appImages?.homeBanner,
-  };
+  greeting: empDetails?.welcome_text, // Header falls back to time-based greeting
+  name: empDetails?.name || profileDetails?.name,
+  title: empDetails?.branch_name || siteDetails?.name || "Madurai Branch",
+  subtitle:
+    empDetails?.designation || empDetails?.employee_id || "Sales Executive",
+  avatarUrl:
+    empDetails?.profile_image ||
+    profileDetails?.profile_image ||
+    profileDetails?.photo ||
+    null,
+  logoUrl:
+    appImages?.headerlogo ||
+    getSection(homepageData, "header_logo") ||
+    siteDetails?.["header-logo"],
+  notificationCount: Number(homepageData?.notification_count) || 0,
+  chatCount: Number(homepageData?.chat_count) || 0,
+  bannerUrl: appImages?.homeBanner || headerImageUrl,
+};
 
   const createTaskData = {
     label: "Create Task",
@@ -1213,10 +1222,10 @@ export default function Homescreen() {
               onPressItem={() => navigation.navigate("TaskManagementAdmin")}
             />
             <TaskRow homepageData={homepageData} />
-            <CreateTaskButton
+            {/* <CreateTaskButton
               data={createTaskData}
               onPress={() => navigation.navigate("CreateTask")}
-            />
+            /> */}
           </>
         ) : (
           <View style={styles.loaderContainer}>

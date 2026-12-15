@@ -1,16 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as Device from "expo-device";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
   StyleSheet,
-  Text,
-  View,
+  View
 } from "react-native";
 import { ActivityIndicator } from "react-native-paper";
 import { useSelector } from "react-redux";
@@ -328,7 +327,7 @@ const openTaskModal = (task) => {
             ListEmptyComponent={
               !loading && (
                 <View style={{ alignItems: "center", marginTop: hp(5) }}>
-                  <Ionicons
+                  {/* <Ionicons
                     name="close"
                     size={wp(20)}
                     color="#CCC"
@@ -336,15 +335,20 @@ const openTaskModal = (task) => {
                       alignSelf: "center",
                       marginTop: hp(5),
                     }}
-                  />
-                  <Text
+                  /> */}
+                   <Image
+        source={require("../../assets/no-task-img.png")}   // your image path
+        style={{ width: wp(60), height: wp(60) }}
+        resizeMode="contain"
+      />
+                  {/* <Text
                     style={{
                       color: COLORS.gray,
                       fontFamily: "Poppins_600SemiBold",
                     }}
                   >
                     {t("no_tasks_found")}
-                  </Text>
+                  </Text> */}
                 </View>
               )
             }

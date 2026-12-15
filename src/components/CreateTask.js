@@ -37,6 +37,22 @@ import CustomSingleDatePickerModal from "./SingleDateSelect";
 import SpeechToTextModal from "./SpeechToTextMOdal";
 import TaskPriority from "./TaskPriority";
 import UserCustomDropdown from "./UserSelect";
+
+// ---------- small UI helpers (UI only) ----------
+const SectionHeader = ({ title }) => (
+  <View style={styles.sectionHeader}>
+    <Text style={styles.sectionTitle}>{title}</Text>
+    <View style={styles.sectionBar} />
+  </View>
+);
+
+const Label = ({ text, required }) => (
+  <Text style={styles.label}>
+    {text}
+    {required ? <Text style={styles.required}> *</Text> : null}
+  </Text>
+);
+
 export default function CreateTask({route}) {
   const navigation = useNavigation();
   const scrollRef = useRef(null);
@@ -68,6 +84,7 @@ export default function CreateTask({route}) {
   const siteDetails = useSelector(
   (state) => state.auth?.siteDetails?.data?.[0] || {}
 );
+console.log(siteDetails,"site")
   const profileDetails = useSelector(
     (state) => state?.auth?.profileDetails?.data,
   );
@@ -83,7 +100,6 @@ export default function CreateTask({route}) {
 
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
   const [dropDownData, setdropDownData] = useState({teams: [], users: []});
-  console.log(dropDownData,"dropdown")
   const [mediaModal, setmediaModal] = useState(false);
   const [assignedBy, setAssignedBy] = useState(null);
   const [assignType, setAssignType] = useState("individual");
@@ -545,15 +561,34 @@ export default function CreateTask({route}) {
   const requestGalleryPermission = async () => {
     const {status} = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      showToast(t("gallery_permission_required"), "error");
+      showToast(
+        t("gallery_permission_required", {
+          defaultValue: "Gallery permission is required to select images.",
+        }),
+        "error",
+      );
       return false;
     }
     return true;
   };
   const removeImage = (index) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
-  };
+  console.log("Removing image at index:", index);
+
+  setImages((prev) => {
+    const updatedImages = prev.filter((_, i) => i !== index);
+    console.log("Remaining images:", updatedImages.length);
+    return updatedImages;
+  });
+};
   const scrollToBottom = () => {};
+
+  // UI only: assign type chips
+  const ASSIGN_OPTIONS = [
+    {key: "individual", label: t("individual")},
+    {key: "group", label: t("Team")},
+    {key: "department", label: t("department")},
+  ];
+
   return (
     <View
       style={{
@@ -599,7 +634,7 @@ export default function CreateTask({route}) {
         </View>
       )}
       {isCompressing && (
-        <View style={{marginVertical: 10}}>
+        <View style={{marginVertical: 10, paddingHorizontal: wp(4)}}>
           <Text>
             Video Processing: {(compressionProgress * 100).toFixed(0)}%
           </Text>
@@ -634,108 +669,88 @@ export default function CreateTask({route}) {
               paddingBottom: isKeyboardVisible ? keyboardHeight + hp(0) : hp(1), // increase more if keyboard is open
             }}
             keyboardShouldPersistTaps="handled">
-            <View style={styles.inputContainer}>
+            {/* ================= TASK DETAILS ================= */}
+            <SectionHeader
+              title={t("task_details", {defaultValue: "Task Details"})}
+            />
+
+            <View style={styles.field}>
+              <Label text={t("title")} required />
               <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  alignItems: "center",
-                  marginBottom: wp(0.5),
-                }}>
-                <Text style={styles.label}>{`${t("title")} *`}</Text>
+                style={[styles.fieldBox, errors.title && styles.fieldBoxError]}>
+                <TextInput
+                  ref={titleRef}
+                  maxLength={30}
+                  style={styles.inputInner}
+                  placeholder={t("enter_task_title")}
+                  value={title}
+                  onChangeText={setTitle}
+                  placeholderTextColor={"#9CA3AF"}
+                />
+                <Icon
+                  name="mic"
+                  type="feather"
+                  size={wp(5)}
+                  color={COLORS.gray}
+                  onPress={() => {
+                    (setspeechTextModal(true), setSpeechFlag("title"));
+                  }}
+                />
               </View>
-              <TextInput
-                ref={titleRef}
-                maxLength={30}
-                style={styles.input}
-                placeholder={t("enter_task_title")}
-                value={title}
-                onChangeText={setTitle}
-                placeholderTextColor={"#777"}
-              />
-              <Icon
-                name="mic"
-                type="feather"
-                size={wp(5)}
-                color={COLORS.gray}
-                containerStyle={[
-                  styles.inputIcon,
-                  {
-                    top: hp(5.5),
-                  },
-                ]}
-                onPress={() => {
-                  (setspeechTextModal(true), setSpeechFlag("title"));
-                }}
-              />
-            </View>
-            {errors.title && (
-              <Text style={styles.errorText}>{errors.title}</Text>
-            )}
-            <View style={styles.inputContainer}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  alignItems: "center",
-                  marginBottom: wp(0.5),
-                }}>
-                <Text style={styles.label}>{`${t("description")} *`}</Text>
-              </View>
-              <TextInput
-                ref={descRef}
-                style={[
-                  styles.input,
-                  {
-                    height: hp(15),
-                    textAlignVertical: "top",
-                    paddingRight: wp(12),
-                  },
-                ]} // Add right padding for mic
-                placeholder={t("enter_task_desc")}
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                onFocus={scrollToBottom}
-                placeholderTextColor={"#777"}
-              />
-              {errors.description && (
-                <Text
-                  style={[
-                    styles.errorText,
-                    {
-                      marginTop: wp(2),
-                    },
-                  ]}>
-                  {errors.description}
-                </Text>
+              {errors.title && (
+                <Text style={styles.errorText}>{errors.title}</Text>
               )}
+            </View>
+
+            <View style={styles.field}>
+              <Label text={t("description")} required />
+              <View
+                style={[
+                  styles.fieldBox,
+                  styles.descBox,
+                  errors.description && styles.fieldBoxError,
+                ]}>
+                <TextInput
+                  ref={descRef}
+                  style={[
+                    styles.inputInner,
+                    {
+                      height: hp(15),
+                      textAlignVertical: "top",
+                      paddingTop: hp(1.4),
+                    },
+                  ]}
+                  placeholder={t("enter_task_desc")}
+                  value={description}
+                  onChangeText={setDescription}
+                  multiline
+                  onFocus={scrollToBottom}
+                  placeholderTextColor={"#9CA3AF"}
+                />
+                <TouchableOpacity
+                  style={{marginTop: hp(1.4), marginLeft: wp(2)}}
+                  onPress={() => {
+                    (setspeechTextModal(true), setSpeechFlag("description"));
+                  }}>
+                  <Icon
+                    name="mic"
+                    type="feather"
+                    size={wp(5)}
+                    color={COLORS.gray}
+                  />
+                </TouchableOpacity>
+              </View>
+              {errors.description && (
+                <Text style={styles.errorText}>{errors.description}</Text>
+              )}
+
               {!descAudio && (
                 <Pressable
                   onPress={() => startRecording("desc")}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    borderWidth: wp(0.3),
-                    borderColor: COLORS?.gray,
-                    paddingHorizontal: wp(2),
-                    paddingVertical: hp(0.4),
-                    borderRadius: wp(1),
-                    gap: wp(2),
-                    height: hp(6),
-                    marginVertical: hp(2),
-                  }}>
+                  style={[styles.fieldBox, styles.audioAddBox]}>
                   <Text
                     numberOfLines={1}
-                    style={{
-                      fontFamily: "Poppins_400Regular",
-                      color: "#777",
-                      fontSize: wp(3.2),
-                      lineHeight: hp(3),
-                    }}
+                    style={styles.audioAddText}
                     ellipsizeMode="tail">
                     {t("add_description_audio")}
                   </Text>
@@ -743,32 +758,13 @@ export default function CreateTask({route}) {
                     type="feather"
                     name={"mic"}
                     size={wp(5)}
-                    color={"#000"}
+                    color={COLORS.primary}
                   />
                 </Pressable>
               )}
               {descAudio ? (
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    borderWidth: wp(0.3),
-                    borderColor: COLORS?.gray,
-                    paddingHorizontal: wp(2),
-                    paddingVertical: hp(0.4),
-                    borderRadius: wp(2),
-                    gap: wp(2),
-                    height: hp(6),
-                    marginVertical: hp(2),
-                  }}>
-                  <Text
-                    style={{
-                      fontFamily: "Poppins_400Regular",
-                      fontSize: wp(3.5),
-                      marginRight: wp(1),
-                      lineHeight: wp(6),
-                    }}>
+                <View style={styles.audioDoneBox}>
+                  <Text style={styles.audioDoneText} numberOfLines={1}>
                     {descAudio.name} (
                     {descAudio.duration
                       ? formatTime(descAudio.duration * 1000)
@@ -787,107 +783,101 @@ export default function CreateTask({route}) {
                       }>
                       <Icon
                         name={isPlayingDesc ? "pause" : "play-arrow"}
-                        size={wp(10)}
+                        size={wp(8)}
                         color={COLORS.green}
                       />
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => deleteAudio("desc")}>
+                    <TouchableOpacity
+                      onPress={() => deleteAudio("desc")}
+                      style={{marginLeft: wp(1)}}>
                       <Icon
                         name="x-circle"
                         type="feather"
-                        size={wp(8)}
+                        size={wp(6.5)}
                         color={COLORS.red}
                       />
                     </TouchableOpacity>
                   </View>
                 </View>
               ) : null}
-              <TouchableOpacity
-                style={styles.micIconContainer} // Absolute inside TextInput
-                onPress={() => {
-                  (setspeechTextModal(true), setSpeechFlag("description"));
-                }}>
-                <Icon
-                  name="mic"
-                  type="feather"
-                  size={wp(5)}
-                  color={COLORS.gray}
-                />
-              </TouchableOpacity>
             </View>
 
-            <View style={{marginBottom: wp(4)}}>
-              <Text style={styles.label}>{t("images")}</Text>
+            {/* ================= ATTACHMENTS ================= */}
+            <SectionHeader
+              title={t("attachments", {defaultValue: "Attachments"})}
+            />
+
+            <View style={styles.field}>
+              <Label text={t("images")} />
               <View
                 style={{flexDirection: "row", flexWrap: "wrap", gap: wp(2)}}>
-                {images.map((img, idx) => (
-                  <View
-                    key={idx}
-                    style={{
-                      position: "relative",
-                      width: wp(26),
-                      height: hp(15),
-                      marginRight: wp(2),
-                      marginBottom: hp(1),
-                    }}>
+                {/* {images.map((img, idx) => (
+                  <View key={idx} style={styles.thumbWrap}>
                     <Pressable onPress={() => openImageViewer(img.uri)}>
                       <Image
                         source={{uri: img.uri}}
-                        style={{
-                          width: "100%",
-                          height: wp(26),
-                          borderRadius: wp(2),
-                        }}
-                        resizeMode="contain"
+                        style={styles.thumbImage}
+                        resizeMode="cover"
                       />
                     </Pressable>
                     <Pressable
                       onPress={() => removeImage(idx)}
-                      style={{
-                        position: "absolute",
-                        top: -wp(2),
-                        right: -wp(2),
-                        backgroundColor: "red",
-                        borderRadius: wp(3),
-                        padding: wp(1),
-                      }}>
+                      style={styles.thumbRemove}>
                       <Icon
                         name="trash"
                         type="feather"
-                        size={wp(4)}
+                        size={wp(3.6)}
                         color="#fff"
                       />
                     </Pressable>
                   </View>
-                ))}
+                ))} */}
+                {images.map((img, idx) => (
+  <View key={`${img.uri}_${idx}`} style={styles.thumbWrap}>
+    <Pressable
+      onPress={() => openImageViewer(img.uri)}
+      style={{ width: "100%", height: "100%" }}
+    >
+      <Image
+        source={{ uri: img.uri }}
+        style={styles.thumbImage}
+        resizeMode="cover"
+      />
+    </Pressable>
+
+    <Pressable
+      onPress={() => removeImage(idx)}
+      hitSlop={12}
+      style={styles.thumbRemove}
+    >
+      <Icon
+        name="x"
+        type="feather"
+        size={wp(4)}
+        color="#fff"
+      />
+    </Pressable>
+  </View>
+))}
                 {images.length < 3 && (
                   <Pressable
-                    // onPress={() => setmediaModal(true)}
                     onPress={() => {
                       (setmediaTypes("image"), setmediaModal(true));
                     }}
-                    style={{
-                      borderWidth: wp(0.4),
-                      height: wp(28),
-                      width: wp(25),
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: wp(2),
-                      borderColor: COLORS?.primary,
-                      backgroundColor: "#f9f9f9",
-                    }}>
+                    style={styles.addImageBox}>
                     <Icon
                       name="plus"
                       type="feather"
-                      size={wp(5.5)}
+                      size={wp(6)}
                       color={COLORS.primary}
                     />
                   </Pressable>
                 )}
               </View>
             </View>
-            <View style={{marginBottom: wp(4)}}>
-              <Text style={styles.label}>{t("video")}</Text>
+
+            <View style={styles.field}>
+              <Label text={t("video")} />
               <View style={{flexDirection: "column", gap: wp(2)}}>
                 {/* Add new video button (only show if no video) */}
                 {!video && (
@@ -896,18 +886,7 @@ export default function CreateTask({route}) {
                       setmediaTypes("video");
                       setmediaModal(true);
                     }}
-                    style={{
-                      borderWidth: wp(0.4),
-                      height: wp(35), // taller button for full-width
-                      width: "100%",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: wp(2),
-                      borderColor: COLORS?.primary,
-                      backgroundColor: "#f9f9f9",
-                      borderStyle: "dashed",
-                      marginBottom: wp(2),
-                    }}>
+                    style={styles.addVideoBox}>
                     <Icon
                       name="plus"
                       type="feather"
@@ -918,16 +897,7 @@ export default function CreateTask({route}) {
                 )}
                 {/* Video preview (full width) */}
                 {video && (
-                  <View
-                    style={{
-                      width: "100%",
-                      height: wp(35), // same height as button
-                      position: "relative",
-                      marginBottom: wp(2),
-                      borderWidth: wp(0.4),
-                      borderColor: COLORS?.gray,
-                      borderRadius: wp(2),
-                    }}>
+                  <View style={styles.videoPreviewBox}>
                     <Video
                       source={{uri: video[0].uri}}
                       style={{
@@ -961,11 +931,11 @@ export default function CreateTask({route}) {
                         color="#ff0000"
                       />
                     </Pressable>
-                    {/* <Text>{JSON.stringify(video)}</Text> */}
                   </View>
                 )}
               </View>
             </View>
+
             <Modal transparent visible={isRecording} animationType="fade">
               <View style={styles.recordingOverlay}>
                 <View style={styles.recordingPopup}>
@@ -988,65 +958,44 @@ export default function CreateTask({route}) {
                 </View>
               </View>
             </Modal>
-            {/* {
-              canAssign &&
-              <CustomDropDownCreateTask
-                title={`${t('assignBy')} *`}
-                data={dropDownData?.users}
-                placeholder={`${t('select_user')}`}
-                onSelect={(item) => setAssignedBy(item)}
-                selected={assignedBy?.label}
-              />
-            } */}
-            {/* <Text style={styles.label}>{JSON.stringify(assignedBy?.value)}</Text> */}
+
             {errors.assignedBy && (
               <Text style={styles.errorText}>{errors.assignedBy}</Text>
             )}
-            <Text style={styles.label}>{`${t("assignto")} *`}</Text>
+
+            {/* ================= ASSIGN TO ================= */}
+            <SectionHeader title={t("assignto", {defaultValue: "Assign To"})} />
+
             <View style={styles.radioContainer}>
-              <Pressable
-                style={styles.radioButton}
-                onPress={() => {
-                  (setAssignType("individual"), setSelectedTeam(null));
-                }}>
-                <Icon
-                  name={assignType === "individual" ? "check-circle" : "circle"}
-                  type="feather"
-                  size={wp(5.5)}
-                  color={COLORS.primary}
-                  style={{marginRight: hp(1)}}
-                />
-                <Text style={styles.radioLabel}>{`${t("individual")}`}</Text>
-              </Pressable>
-              <Pressable
-                style={styles.radioButton}
-                onPress={() => {
-                  (setAssignType("group"), setSelectedTeam(null));
-                }}>
-                <Icon
-                  name={assignType === "group" ? "check-circle" : "circle"}
-                  type="feather"
-                  size={wp(5.5)}
-                  color={COLORS.primary}
-                  style={{marginRight: hp(1)}}
-                />
-                <Text style={styles.radioLabel}>{`${t("Team")}`}</Text>
-              </Pressable>
-              <Pressable
-                style={styles.radioButton}
-                onPress={() => {
-                  (setAssignType("department"), setSelectedTeam(null));
-                }}>
-                <Icon
-                  name={assignType === "department" ? "check-circle" : "circle"}
-                  type="feather"
-                  size={wp(5.5)}
-                  color={COLORS.primary}
-                  style={{marginRight: hp(1)}}
-                />
-                <Text style={styles.radioLabel}>{`${t("department")}  `}</Text>
-              </Pressable>
+              {ASSIGN_OPTIONS.map((opt) => {
+                const active = assignType === opt.key;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    style={[styles.radioChip, active && styles.radioChipActive]}
+                    onPress={() => {
+                      (setAssignType(opt.key), setSelectedTeam(null));
+                    }}>
+                    <Icon
+                      name={active ? "check-circle" : "circle"}
+                      type="feather"
+                      size={wp(4.5)}
+                      color={active ? COLORS.primary : "#9CA3AF"}
+                      style={{marginRight: wp(1.2)}}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.radioLabel,
+                        active && {color: COLORS.primary},
+                      ]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
+
             {assignType && (
               <UserCustomDropdown
                 multiSelect={assignType === "individual"}
@@ -1083,7 +1032,6 @@ export default function CreateTask({route}) {
                 }} // update selected item
               />
             )}
-            {/* <Text>{JSON.stringify(selectedTeam)}</Text> */}
             {errors.selectedTeam && (
               <Text style={styles.errorText}>
                 {t(
@@ -1103,8 +1051,7 @@ export default function CreateTask({route}) {
                 visible={
                   showParticluarUserModal &&
                   !loading &&
-                  assignType != "individual" &&
-                  dropDownData?.length &&
+                  assignType !== "individual" &&
                   selectedTeam
                 }
                 onClose={() => setshowParticluarUserModal(false)}
@@ -1130,7 +1077,6 @@ export default function CreateTask({route}) {
                     : []
                   : selectedParticularUser || [] // array of users for group/department
               }
-              // selectedTeam={}
               loading={loading}
               onConfirm={handleSubmit} // call your API function here
             />
@@ -1139,21 +1085,15 @@ export default function CreateTask({route}) {
               dropDownData?.team_users?.length && (
                 <Pressable
                   onPress={() => setshowParticluarUserModal(true)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    backgroundColor: "#fff",
-                    padding: wp(2),
-                    borderRadius: wp(1.5),
-                    borderWidth: 1,
-                    borderColor:
-                      selectedParticularUser.length === 0
-                        ? COLORS?.primary
-                        : "#ddd", // red border if no user
-                    minHeight: wp(12),
-                    marginBottom: wp(5),
-                    justifyContent: "space-between",
-                  }}>
+                  style={[
+                    styles.teamUsersBox,
+                    {
+                      borderColor:
+                        selectedParticularUser.length === 0
+                          ? COLORS?.primary
+                          : "transparent",
+                    },
+                  ]}>
                   {/* Avatar Stack: render only if there are selected users */}
                   {selectedParticularUser.length > 0 ? (
                     <View
@@ -1235,12 +1175,6 @@ export default function CreateTask({route}) {
                           alignItems: "center",
                           marginTop: hp(0.5),
                         }}>
-                        {/* <Icon
-                        name="add"
-                        size={wp(4.5)}
-                        color="#000"
-                        style={{ marginRight: wp(1) }}
-                      /> */}
                         <Text
                           style={{
                             fontSize: wp(3.2),
@@ -1278,6 +1212,12 @@ export default function CreateTask({route}) {
                   )}
                 </Pressable>
               )}
+
+            {/* ================= SCHEDULE ================= */}
+            <SectionHeader
+              title={t("schedule", {defaultValue: "Schedule"})}
+            />
+
             <TaskPriority
               title={`${t("task_priority")} *`}
               data={siteDetails?.prioritiesList || []}
@@ -1288,17 +1228,29 @@ export default function CreateTask({route}) {
             {errors?.priority && (
               <Text style={styles.errorText}>{errors?.priority}</Text>
             )}
+
             <View
               style={{
                 flexDirection: "row",
                 justifyContent: "space-between",
-                marginTop: hp(0),
+                marginTop: hp(1),
               }}>
               <View style={{width: wp(44)}}>
-                <Text style={styles.label}>{`${t("due_date")}*`}</Text>
+                <Label text={t("due_date")} required />
                 <Pressable
                   onPress={() => setShowDatePicker(true)}
-                  style={styles.dateButton}>
+                  style={[
+                    styles.fieldBox,
+                    styles.pickerBtn,
+                    errors.dueDate && styles.fieldBoxError,
+                  ]}>
+                  <Icon
+                    name="calendar"
+                    type="feather"
+                    size={wp(4.5)}
+                    color={COLORS.primary}
+                    style={{marginRight: wp(2)}}
+                  />
                   <Text
                     numberOfLines={1}
                     style={[
@@ -1313,34 +1265,33 @@ export default function CreateTask({route}) {
                   </Text>
                 </Pressable>
                 {errors.dueDate && (
-                  <Text
-                    style={[
-                      styles.errorText,
-                      {
-                        marginTop: wp(2),
-                      },
-                    ]}>
+                  <Text style={[styles.errorText, {marginTop: hp(0.5)}]}>
                     {errors.dueDate}
                   </Text>
                 )}
               </View>
               <View style={{width: wp(44)}}>
-                <Text style={styles.label}>{`${t("due_time")} *`}</Text>
+                <Label text={t("due_time")} required />
                 <Pressable
                   onPress={() => setShowTimePicker(true)}
-                  style={styles.dateButton}>
-                  <Text style={[styles.dateText, {}]}>
+                  style={[
+                    styles.fieldBox,
+                    styles.pickerBtn,
+                    errors.dueTime && styles.fieldBoxError,
+                  ]}>
+                  <Icon
+                    name="clock"
+                    type="feather"
+                    size={wp(4.5)}
+                    color={COLORS.primary}
+                    style={{marginRight: wp(2)}}
+                  />
+                  <Text style={styles.dateText}>
                     {dueTime ? dayjs(dueTime).format("hh:mm A") : "Select Time"}
                   </Text>
                 </Pressable>
                 {errors.dueTime && (
-                  <Text
-                    style={[
-                      styles.errorText,
-                      {
-                        marginTop: wp(4),
-                      },
-                    ]}>
+                  <Text style={[styles.errorText, {marginTop: hp(0.5)}]}>
                     {errors.dueTime}
                   </Text>
                 )}
@@ -1389,7 +1340,17 @@ export default function CreateTask({route}) {
                 }}
               />
             )}
-            <View>
+
+            {/* ================= BUTTONS ================= */}
+            <View style={styles.footerRow}>
+              <TouchableOpacity
+                disabled={loading}
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}>
+                <Text style={styles.backButtonText}>
+                  {t("back", {defaultValue: "Back"})}
+                </Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 disabled={loading}
                 style={styles.submitButton}
@@ -1435,37 +1396,254 @@ export default function CreateTask({route}) {
     </View>
   );
 }
+
+const FIELD_BG = "#F3F4F6";
+
 const styles = StyleSheet.create({
-  inputContainer: {marginBottom: hp(2), position: "relative"},
-  input: {
-    borderWidth: 1,
-    borderColor: COLORS.gray,
+  // ---------- sections ----------
+  sectionHeader: {
+    marginTop: hp(1),
+    marginBottom: hp(1.8),
+  },
+  sectionTitle: {
+    fontSize: wp(4.4),
+    fontFamily: "Poppins_600SemiBold",
+    color: COLORS.primary,
+  },
+  sectionBar: {
+    width: wp(10),
+    height: hp(0.5),
     borderRadius: wp(1),
-    padding: wp(3),
+    backgroundColor: COLORS.primary,
+    marginTop: hp(0.4),
+  },
+
+  // ---------- fields ----------
+  field: {marginBottom: hp(1.8)},
+  label: {
+    fontSize: wp(3.5),
+    fontFamily: "Poppins_600SemiBold",
+    color: "#1F2937",
+    marginBottom: hp(0.7),
+  },
+  required: {color: "#E53935"},
+  fieldBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: FIELD_BG,
+    borderRadius: wp(2.5),
+    borderWidth: 1,
+    borderColor: "transparent",
+    paddingHorizontal: wp(3),
+  },
+  thumbRemove: {
+  position: "absolute",
+  top: -wp(2),
+  right: -wp(2),
+  width: wp(7),
+  height: wp(7),
+  borderRadius: wp(4),
+  backgroundColor: "#E53935",
+  justifyContent: "center",
+  alignItems: "center",
+  zIndex: 20,
+  elevation: 10,
+},
+  fieldBoxError: {borderColor: "#E53935"},
+  descBox: {alignItems: "flex-start"},
+  inputInner: {
+    flex: 1,
+    fontSize: wp(3.6),
+    fontFamily: "Poppins_400Regular",
+    color: COLORS.black,
+    paddingVertical: hp(1.4),
+  },
+  errorText: {
+    color: "#E53935",
+    fontSize: wp(3),
+    marginTop: hp(0.5),
+    marginBottom: hp(0.5),
+    fontFamily: "Poppins_400Regular",
+    fontWeight: "600",
+    marginHorizontal: wp(1),
+  },
+
+  // ---------- audio ----------
+  audioAddBox: {
+    justifyContent: "space-between",
+    height: hp(6),
+    marginTop: hp(1.5),
+  },
+  audioAddText: {
+    flex: 1,
+    fontFamily: "Poppins_400Regular",
+    color: "#9CA3AF",
+    fontSize: wp(3.4),
+    marginRight: wp(2),
+  },
+  audioDoneBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    height: hp(6.5),
+    marginTop: hp(1.5),
+    paddingHorizontal: wp(3),
+    borderRadius: wp(2.5),
+    borderWidth: 1,
+    borderColor: COLORS.primary + "40",
+    backgroundColor: COLORS.primary + "12",
+  },
+  audioDoneText: {
+    flex: 1,
+    fontFamily: "Poppins_400Regular",
+    fontSize: wp(3.4),
+    marginRight: wp(2),
+  },
+
+  // ---------- images / video ----------
+  thumbWrap: {
+    position: "relative",
+    width: wp(26),
+    height: wp(26),
+    marginRight: wp(2),
+    marginBottom: hp(1),
+  },
+  thumbImage: {
+    width: "100%",
+    height: wp(26),
+    borderRadius: wp(2.5),
+    backgroundColor: FIELD_BG,
+  },
+  thumbRemove: {
+    position: "absolute",
+    top: -wp(2),
+    right: -wp(2),
+    backgroundColor: "#E53935",
+    borderRadius: wp(3),
+    padding: wp(1),
+  },
+  addImageBox: {
+    height: wp(26),
+    width: wp(26),
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: wp(2.5),
+    borderWidth: 1.2,
+    borderStyle: "dashed",
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primary + "10",
+  },
+  addVideoBox: {
+    height: wp(32),
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: wp(2.5),
+    borderWidth: 1.2,
+    borderStyle: "dashed",
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primary + "10",
+  },
+  videoPreviewBox: {
+    width: "100%",
+    height: wp(35),
+    position: "relative",
+    marginBottom: wp(2),
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    backgroundColor: FIELD_BG,
+    borderRadius: wp(2.5),
+  },
+
+  // ---------- assign type ----------
+  radioContainer: {
+    flexDirection: "row",
+    gap: wp(2),
+    marginBottom: hp(1.8),
+  },
+  radioChip: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: hp(1.2),
+    paddingHorizontal: wp(1.5),
+    borderRadius: wp(2.5),
+    backgroundColor: FIELD_BG,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  radioChipActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primary + "12",
+  },
+  radioLabel: {
+    fontSize: wp(3.3),
+    fontFamily: "Poppins_400Regular",
+    color: "#374151",
+    textTransform: "capitalize",
+    flexShrink: 1,
+  },
+  teamUsersBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: FIELD_BG,
+    padding: wp(2),
+    borderRadius: wp(2.5),
+    borderWidth: 1,
+    minHeight: wp(12),
+    marginBottom: wp(5),
+    justifyContent: "space-between",
+  },
+
+  // ---------- date / time ----------
+  pickerBtn: {
+    paddingVertical: hp(1.5),
+  },
+  dateText: {
+    flex: 1,
     fontSize: wp(3.5),
     fontFamily: "Poppins_400Regular",
     color: COLORS.black,
   },
-  inputIcon: {position: "absolute", right: wp(3), top: hp(1.5)},
-  audioPreview: {
+
+  // ---------- footer buttons ----------
+  footerRow: {
     flexDirection: "row",
-    marginTop: hp(1),
-    justifyContent: "space-around",
-    borderWidth: wp(0.4),
-    paddingHorizontal: wp(1),
-    maxWidth: wp(48),
+    gap: wp(3),
+    marginTop: hp(3),
+    marginBottom: hp(2),
+  },
+  backButton: {
+    flex: 1,
+    paddingVertical: hp(1.4),
+    borderRadius: wp(2.5),
+    borderWidth: 1.2,
+    borderColor: COLORS.primary,
+    backgroundColor: "#fff",
     alignItems: "center",
-    borderRadius: wp(24),
-    borderColor: COLORS?.primary,
+    justifyContent: "center",
   },
-  errorText: {
-    color: "red",
-    fontSize: wp(3),
-    marginTop: hp(-0.8),
-    fontFamily: "Poppins_400Regular",
-    fontWeight: "600",
-    marginHorizontal: wp(2),
+  backButtonText: {
+    color: COLORS.primary,
+    fontSize: wp(4),
+    fontFamily: "Poppins_600SemiBold",
   },
+  submitButton: {
+    flex: 1,
+    paddingVertical: hp(1.4),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitButtonText: {
+    color: "#fff",
+    fontSize: wp(4),
+    fontFamily: "Poppins_600SemiBold",
+  },
+
+  // ---------- recording popup ----------
   recordingOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",
@@ -1474,8 +1652,6 @@ const styles = StyleSheet.create({
   },
   recordingPopup: {
     backgroundColor: "#fff",
-    borderRadius: wp(3),
-    alignItems: "center",
     width: wp(80),
     height: wp(80),
     borderRadius: wp(40),
@@ -1504,52 +1680,5 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: wp(4.5),
     fontFamily: "Poppins_400Regular",
-  },
-  label: {
-    fontSize: wp(4),
-    fontFamily: "Poppins_400Regular",
-    marginBottom: hp(0.5),
-  },
-  radioContainer: {flexDirection: "row", marginBottom: hp(2)},
-  radioButton: {flexDirection: "row", alignItems: "center", marginRight: wp(4)},
-  radioCircle: {
-    width: wp(4),
-    height: wp(4),
-    borderRadius: wp(2),
-    borderWidth: 1,
-    borderColor: COLORS.gray,
-    marginRight: wp(1.5),
-  },
-  radioLabel: {
-    fontSize: wp(3.8),
-    fontFamily: "Poppins_400Regular",
-    lineHeight: hp(4),
-    textTransform: "capitalize",
-  },
-  dateButton: {borderWidth: 1, borderRadius: wp(1), padding: wp(3)},
-  micIconContainer: {
-    position: "absolute",
-    right: wp(3),
-    top: hp(5.2),
-    margin: wp(1),
-    zIndex: 10,
-  },
-  dateText: {
-    fontSize: wp(3.5),
-    fontFamily: "Poppins_400Regular",
-    color: COLORS.black,
-  },
-  submitButton: {
-    backgroundColor: COLORS.primary,
-    padding: wp(3),
-    borderRadius: wp(2),
-    marginVertical: hp(2),
-    alignItems: "center",
-  },
-  submitButtonText: {
-    color: "#fff",
-    fontSize: wp(4.5),
-    fontFamily: "Poppins_600SemiBold",
-    lineHeight: hp(4),
   },
 });

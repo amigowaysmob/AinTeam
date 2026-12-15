@@ -158,7 +158,7 @@ export default function CreateMpin({ route }) {
         <View style={styles.container}>
           <Text style={styles.title}>{t("Secure Access with MPIN")}</Text>
           <Text style={styles.subtitle}>
-            {t("Create a 4-digit MPIN to secure your KAS Jewellery account.")}
+            {t("Create a 4-digit MPIN to secure your AINTeam Jewellery account.")}
           </Text>
 
           <Text style={styles.label}>{t("enter_mpin")}</Text>

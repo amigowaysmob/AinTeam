@@ -75,6 +75,8 @@ export default function CommentList({
     const imageList = Array.isArray(item.images) ? item.images : [];
     const docList = Array.isArray(item.documents) ? item.documents : [];
 
+    console.log("user_photo:", item.user_photo);
+
     return (
       <>
         <View style={styles.commentRow}>
@@ -87,13 +89,7 @@ export default function CommentList({
             {/* Header */}
             <View style={styles.headerRow}>
               <View style={styles.userRow}>
-                {item.user_photo ? (
-                  <Image source={{ uri: item.user_photo }} style={styles.avatar} />
-                ) : (
-                  <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                    <Ionicons name="person" size={wp(5)} color={COLORS.primary} />
-                  </View>
-                )}
+                <CommentAvatar uri={item.user_photo} name={item.user_name} />
                 <View style={styles.userTextContainer}>
                   <View
                     style={{
@@ -240,18 +236,18 @@ export default function CommentList({
         ListEmptyComponent={() =>
           !loading ? (
             <View style={{ marginTop: hp(5), alignItems: "center" }}>
-              <Text
-                style={{
-                  fontFamily: "Poppins_600SemiBold",
-                  color: "#fff",
-                  fontSize: wp(5.6),
-                  textShadowColor: "#000",
-                  textShadowOffset: { width: wp(0.7), height: wp(0.7) },
-                  textShadowRadius: 2,
-                }}
-              >
-                {t("no_comments")}
-              </Text>
+             <Text
+  style={{
+    fontFamily: "Poppins_600SemiBold",
+    color: "#ec6161",
+    fontSize: wp(5),
+    textAlign: "center",
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  }}
+>
+  {t("no_comments")}
+</Text>
             </View>
           ) : null
         }
@@ -260,6 +256,47 @@ export default function CommentList({
   );
 }
 
+/* ---------------- AVATAR (image, or initials if it fails) ---------------- */
+function CommentAvatar({ uri, name }) {
+  const [failed, setFailed] = useState(false);
+
+  const initials = (name || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+  if (uri && !failed) {
+    return (
+      <Image
+        source={{ uri }}
+        style={styles.avatar}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <View style={[styles.avatar, styles.avatarPlaceholder]}>
+      {initials ? (
+        <Text
+          style={{
+            fontFamily: "Poppins_600SemiBold",
+            fontSize: wp(3.5),
+            color: COLORS.primary,
+          }}
+        >
+          {initials}
+        </Text>
+      ) : (
+        <Ionicons name="person" size={wp(5)} color={COLORS.primary} />
+      )}
+    </View>
+  );
+}
+
+/* ---------------- AUDIO PLAYER ---------------- */
 function AudioPlayerButton({ uri, id, isPlaying, isLoading, onPress, aName }) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const animationRef = useRef(null);

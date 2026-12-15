@@ -1,16 +1,16 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    Image,
-    Keyboard,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Keyboard,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { COLORS } from "../../app/resources/colors";
@@ -159,10 +159,12 @@ const ForwardScreen = ({ visible }) => {
           avatar: conversation?.groupName
             ? conversation?.groupImage
             : otherMember?.photoUrl
-              ? `https://icspro.in/${otherMember.photoUrl}`
+              ? `https://amigoways.org/${otherMember.photoUrl}`
               : "",
           online: otherMember?.online || false,
           memberData: otherMember,
+         mobileNumber: otherMember?.mobileNumber || "",
+designation: otherMember?.designation || otherMember?.role || "",
           countMember: conversation.members?.length || 0,
         };
       });

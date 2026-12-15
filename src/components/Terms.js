@@ -1,5 +1,4 @@
 import { useNavigation } from "@react-navigation/native";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../app/resources/colors";
@@ -18,9 +17,9 @@ export default function TermsScreen() {
                 onBackPress={() => navigation.goBack()}
             />
             <ScrollView style={styles.container} contentContainerStyle={{ padding: wp(5) }}>
-                <Text style={styles.header}>KAS Jewellery - Terms & Conditions</Text>
+                <Text style={styles.header}>AINTeam Jewellery - Terms & Conditions</Text>
                 <Text style={styles.subHeader}>
-                    Please read these terms and conditions carefully before using the KAS Jewellery Employee App.
+                    Please read these terms and conditions carefully before using the AINTeam Jewellery Employee App.
                 </Text>
 
                 <View style={styles.section}>
@@ -40,14 +39,14 @@ export default function TermsScreen() {
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>3. Intellectual Property</Text>
                     <Text style={styles.sectionText}>
-                        All content, images, and information provided in the app are the property of KAS Jewellery and may not be reproduced without permission.
+                        All content, images, and information provided in the app are the property of AINTeam Jewellery and may not be reproduced without permission.
                     </Text>
                 </View>
 
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>4. Liability</Text>
                     <Text style={styles.sectionText}>
-                        KAS Jewellery is not responsible for any personal devices or data misuse outside the app’s intended use.
+                        AINTeam Jewellery is not responsible for any personal devices or data misuse outside the app’s intended use.
                     </Text>
                 </View>
 
@@ -59,7 +58,7 @@ export default function TermsScreen() {
                 </View>
 
                 <Text style={styles.footer}>
-                    By using the KAS Jewellery Employee App, you agree to these Terms & Conditions.
+                    By using the AINTeam Jewellery Employee App, you agree to these Terms & Conditions.
                 </Text>
             </ScrollView>
         </>

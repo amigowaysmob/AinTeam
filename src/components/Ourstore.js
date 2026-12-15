@@ -1,5 +1,4 @@
 import { useNavigation } from "@react-navigation/native";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../app/resources/colors";
@@ -17,7 +16,7 @@ export default function OurStoreScreen() {
                 onBackPress={() => navigation.goBack()}
             />
             <ScrollView style={styles.container} contentContainerStyle={{ padding: wp(5) }}>
-                <Text style={styles.header}>KAS Jewellery</Text>
+                <Text style={styles.header}>AINTeam Jewellery</Text>
                 <Text style={styles.subHeader}>
                     Explore our exclusive collections and offerings for our valued customers.
                 </Text>

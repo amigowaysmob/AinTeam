@@ -1,5 +1,4 @@
 import { useNavigation } from "@react-navigation/native";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../app/resources/colors";
@@ -18,9 +17,10 @@ export default function PrivacyPolicyScreen() {
                 onBackPress={() => navigation.goBack()}
             />
             <ScrollView style={styles.container} contentContainerStyle={{ padding: wp(5) }}>
-                <Text style={styles.header}>KAS Jewellery - Privacy Policy</Text>
+                <Text style={styles.header}>AINTeam Jewellery - Privacy Policy</Text>
                 <Text style={styles.subHeader}>
-                    Your privacy is important to us. This policy explains how we handle employee and customer data in the KAS Jewellery Employee App.
+                    Your privacy is important to us. This policy explains how we handle employee and customer data in the a
+                     Jewellery Employee App.
                 </Text>
 
                 <View style={styles.section}>
@@ -59,7 +59,7 @@ export default function PrivacyPolicyScreen() {
                 </View>
 
                 <Text style={styles.footer}>
-                    By using the KAS Jewellery Employee App, you agree to this Privacy Policy.
+                    By using the AINTeam Jewellery Employee App, you agree to this Privacy Policy.
                 </Text>
             </ScrollView>
         </>

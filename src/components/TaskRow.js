@@ -1,38 +1,54 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import Icon from "react-native-vector-icons/MaterialIcons";
 import { COLORS } from "../../app/resources/colors";
 import { hp, wp } from "../../app/resources/dimensions";
 
-// const TAB_ITEMS = [
-//   {
-//     key: "my_task",
-//     icon: require("../../assets/myTaskFill.png"),
-//     route: "MyTaskListScreen",
-//     isMaterialIcon: false,
-//   },
-//   {
-//     key: "assigned_task",
-//     icon: require("../../assets/assignTaskFill.png"),
-//     route: "AssignTaskListScreen",
-//     isMaterialIcon: false,
-//   },
-// ];
 const TAB_ITEMS = [
   { key: "my_task", label: "View My Tasks", route: "MyTaskListScreen" },
-  { key: "assigned_task", label: "Assigned Tasks", route: "AssignTaskListScreen" },
+  {
+    key: "assigned_task",
+    label: "Assigned Tasks",
+    route: "AssignTaskListScreen",
+  },
 ];
+
+// true for: true, 1, "yes", "true", "1", "y" (anything else = false)
+const isYes = (v) =>
+  v === true ||
+  v === 1 ||
+  ["yes", "true", "1", "y"].includes(String(v).trim().toLowerCase());
+
+// checks if the API response contains a section like "assign_tasks"
+const hasSection = (data, name) =>
+  Array.isArray(data?.sections) &&
+  data.sections.some((s) => s?.section === name);
+
 const TaskRow = ({ homepageData }) => {
   const { t } = useTranslation();
   const navigation = useNavigation();
 
+  // ---- Permissions from admin panel (via API) ----
+  const showCreate = isYes(homepageData?.allowCreateTask);
+  const showMyTask = true; // always visible
+
+  // use the flag if the backend sends one, otherwise check the assign_tasks section
+  const showAssigned =
+    homepageData?.allowAssignedTask !== undefined
+      ? isYes(homepageData.allowAssignedTask)
+      : hasSection(homepageData, "assign_tasks");
+
+  const visibleTabs = TAB_ITEMS.filter((item) => {
+    if (item.key === "my_task") return showMyTask;
+    if (item.key === "assigned_task") return showAssigned;
+    return true;
+  });
+
+  const singleTab = visibleTabs.length === 1;
+
+  // ---- Animations ----
   const leftAnim = useRef(new Animated.Value(-wp(50))).current;
   const rightAnim = useRef(new Animated.Value(wp(50))).current;
   const opacityLeft = useRef(new Animated.Value(0)).current;
@@ -69,194 +85,73 @@ const TaskRow = ({ homepageData }) => {
       ]).start();
     }, []),
   );
+
   return (
     <>
-      {/* <Text>{JSON.stringify(homepageData, null, 2)}</Text> */}
-    {homepageData?.allowCreateTask && (
-  <Pressable
-    style={{
-      alignSelf: "center",
-      marginTop: hp(1),
-      width: wp(84),
-    }}
-    onPress={() => {
-      navigation.navigate("CreateTaskScreen"); // use your real route name
-    }}
-  
+      {/* Create Task button - only if admin panel allows */}
+      {showCreate && (
+        <Pressable
+          style={styles.createWrapper}
+          onPress={() =>
+            navigation.navigate("CreateTask", {
+              canAssign: homepageData?.canAssign,
+            })
+          }
         >
-          {/* <Animated.View>
-            <ImageBackground
-              resizeMode="cover"
-              source={require("../../assets/cardBg.png")}
-              style={[
-                styles.card,
-                {
-                  width: wp(92),
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: hp(7),
-                },
-              ]}
-              imageStyle={[
-                styles.cardImage,
-                {
-                  borderRadius: wp(2),
-                },
-              ]}
-            >
-              <Icon
-                name="add-circle"
-                size={wp(8)}
-                color="#fff"
-                style={{ marginRight: hp(2) }}
-              />
-
-              <Text
-                style={[
-                  styles.greeting,
-                  {
-                    maxWidth: wp(70),
-                    fontSize: wp(4.3),
-                    lineHeight: wp(6),
-                  },
-                ]}
-                numberOfLines={2}
-              >
-                {t("create_new_task")}
-              </Text>
-            </ImageBackground>
-          </Animated.View> */}
+          <View style={styles.createBtn}>
+            <Icon
+              name="add-circle"
+              size={wp(6)}
+              color={COLORS.white}
+              style={{ marginRight: wp(2) }}
+            />
+            <Text style={styles.createText} numberOfLines={1}>
+              {t("create_new_task", { defaultValue: "Create New Task" })}
+            </Text>
+          </View>
         </Pressable>
       )}
 
-      <View style={styles.container}>
-       {TAB_ITEMS.map((item, index) => {
-  const isLeft = index === 0;
-  const translateX = isLeft ? leftAnim : rightAnim;
-  const opacity = isLeft ? opacityLeft : opacityRight;
-
-  return (
-    <Pressable
-      key={item.key}
-      style={styles.item}
-      // onPress={() => navigation.navigate(item.route, { status: null })}
-      // onPress={() => navigation.navigate(item.route, { status: null })}
-      onPress={() => {
-  navigation.navigate("AssignTaskListScreen", {
-    status: null,
-  });
-}}
-    >
-      <Animated.View style={{ transform: [{ translateX }], opacity }}>
-        <View style={styles.wrapper}>
-          <View style={styles.outlineBtn}>
-            <Text style={styles.outlineText} numberOfLines={1}>
-              {t(item.key, { defaultValue: item.label })}
-            </Text>
-          </View>
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-})}
-        {/* <Pressable
-          style={{
-            alignSelf: "center",
-            marginTop: hp(0),
-            width: wp(94),
-          }}
-          onPress={() => navigation.navigate("AllEmployeeList")} // Change to your route
+      {/* My Task / Assigned Task buttons */}
+      {visibleTabs.length > 0 && (
+        <View
+          style={[styles.container, singleTab && { justifyContent: "center" }]}
         >
-          <Animated.View>
-            <ImageBackground
-              resizeMode="cover"
-              source={require("../../assets/cardBg.png")}
-              style={[
-                styles.card,
-                {
-                  width: wp(94),
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: hp(7),
-                },
-              ]}
-              imageStyle={[
-                styles.cardImage,
-                {
-                  borderRadius: wp(2),
-                },
-              ]}
-            >
-              <Icon
-                name="groups"
-                size={wp(8)}
-                color="#fff"
-                style={{ marginRight: hp(2) }}
-              />
+          {visibleTabs.map((item) => {
+            const isLeft = item.key === "my_task";
+            const translateX = isLeft ? leftAnim : rightAnim;
+            const opacity = isLeft ? opacityLeft : opacityRight;
 
-              <Text
-                style={[
-                  styles.greeting,
-                  {
-                    maxWidth: wp(70),
-                    fontSize: wp(4.3),
-                    lineHeight: wp(6),
-                  },
-                ]}
-                numberOfLines={1}
+            return (
+              <Pressable
+                key={item.key}
+                style={[styles.item, singleTab && { width: wp(94) }]}
+                onPress={() =>
+                  navigation.navigate(item.route, { status: null })
+                }
               >
-                {t("view_all_employee")}
-              </Text>
-            </ImageBackground>
-          </Animated.View>
-        </Pressable> */}
-      </View>
+                <Animated.View style={{ transform: [{ translateX }], opacity }}>
+                  <View style={styles.wrapper}>
+                    <View
+                      style={[styles.outlineBtn, singleTab && { width: wp(94) }]}
+                    >
+                      <Text style={styles.outlineText} numberOfLines={1}>
+                        {t(item.key, { defaultValue: item.label })}
+                      </Text>
+                    </View>
+                  </View>
+                </Animated.View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </>
   );
 };
+
 export default TaskRow;
-// const styles = StyleSheet.create({
-//   container: {
-//     flexDirection: "row",
-//     flexWrap: "wrap",
-//     justifyContent: "space-between",
-//     width: wp(94),
-//     alignSelf: "center",
-//   },
-//   item: {
-//     width: wp(46),
-//   },
-//   wrapper: {
-//     marginVertical: wp(2),
-//     alignItems: "center",
-//   },
-//   card: {
-//     width: wp(46),
-//     height: hp(8),
-//     paddingHorizontal: hp(2),
-//     flexDirection: "row",
-//     alignItems: "center",
-//   },
-//   cardImage: {
-//     borderRadius: wp(2),
-//   },
-//   icon: {
-//     width: wp(7),
-//     height: wp(7),
-//     marginRight: hp(1),
-//   },
-//   materialIcon: {
-//     marginRight: hp(1),
-//   },
-//   greeting: {
-//     fontFamily: "Poppins_600SemiBold",
-//     color: COLORS.white,
-//     fontSize: wp(3.3),
-//     lineHeight: hp(2.6),
-//     flexShrink: 1,
-//     maxWidth: wp(30),
-//   },
-// });
+
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
@@ -265,58 +160,46 @@ const styles = StyleSheet.create({
     width: wp(94),
     alignSelf: "center",
   },
-
   item: {
     width: wp(46),
   },
-
   wrapper: {
     marginVertical: wp(1.2),
     alignItems: "center",
   },
-
-  card: {
-    width: wp(46),
-    height: hp(6.5),
-    paddingHorizontal: wp(3),
+  createWrapper: {
+    alignSelf: "center",
+    marginTop: hp(1),
+    marginBottom: hp(0.5),
+    width: wp(94),
+  },
+  createBtn: {
+    width: wp(94),
+    height: hp(6),
+    borderRadius: wp(2),
+    backgroundColor: COLORS.primary,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
   },
-
-  cardImage: {
-    borderRadius: wp(2),
-  },
-
-  icon: {
-    width: wp(5.5),
-    height: wp(5.5),
-    marginRight: wp(2),
-  },
-
-  materialIcon: {
-    marginRight: wp(2),
-  },
-outlineBtn: {
-  width: wp(46),
-  height: hp(5.5),
-  borderRadius: wp(2),
-  borderWidth: 1.2,
-  borderColor: COLORS.primary,
-  backgroundColor: "#fff",
-  alignItems: "center",
-  justifyContent: "center",
-},
-outlineText: {
-  fontFamily: "Poppins_600SemiBold",
-  fontSize: wp(3.4),
-  color: COLORS.primary,
-},
-  greeting: {
+  createText: {
     fontFamily: "Poppins_600SemiBold",
+    fontSize: wp(3.8),
     color: COLORS.white,
-    fontSize: wp(2.9),
-    lineHeight: hp(2.1),
-    flexShrink: 1,
-    maxWidth: wp(30),
+  },
+  outlineBtn: {
+    width: wp(46),
+    height: hp(5.5),
+    borderRadius: wp(2),
+    borderWidth: 1.2,
+    borderColor: COLORS.primary,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  outlineText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: wp(3.4),
+    color: COLORS.primary,
   },
 });

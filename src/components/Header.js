@@ -96,7 +96,7 @@
 // });
 
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Image,
   StyleSheet,
@@ -148,10 +148,6 @@ const RoundButton = ({ icon, onPress, badge, iconColor = "#fff" }) => (
 );
 
 
-const validAvatar =
-  typeof avatarUrl === "string" && /^https?:\/\//i.test(avatarUrl);
-const showImage = validAvatar && !avatarFailed;
-
 export default function Header({
   data = {},
   onMenu,
@@ -170,14 +166,39 @@ export default function Header({
     logoUrl,
     bannerUrl,
   } = data;
-const [avatarFailed, setAvatarFailed] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const bannerUri =
+    typeof bannerUrl === "string" && /^https?:\/\//i.test(bannerUrl.trim())
+      ? bannerUrl.trim()
+      : null;
+  const validAvatar =
+    typeof avatarUrl === "string" && /^https?:\/\//i.test(avatarUrl);
+  const showImage = validAvatar && !avatarFailed;
+
+  useEffect(() => {
+    console.log("[HomeHeader] Banner URL received:", bannerUrl ?? "(empty)");
+    if (!bannerUri) {
+      console.warn(
+        "[HomeHeader] No valid banner URL received:",
+        bannerUrl ?? "(empty)",
+      );
+    }
+  }, [bannerUri, bannerUrl]);
+
   return (
     <View style={styles.hero}>
-      {bannerUrl ? (
+      {bannerUri ? (
         <Image
-          source={{ uri: bannerUrl }}
+          source={{ uri: bannerUri }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
+          onLoad={() => console.log("[HomeHeader] Banner image loaded")}
+          onError={({ nativeEvent }) =>
+            console.error("[HomeHeader] Banner image failed to load", {
+              uri: bannerUri,
+              error: nativeEvent.error,
+            })
+          }
         />
       ) : null}
 

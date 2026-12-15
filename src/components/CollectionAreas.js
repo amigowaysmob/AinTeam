@@ -6,6 +6,7 @@ import {
   Dimensions,
   FlatList,
   Pressable,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -274,7 +275,7 @@ export default function CollectionAreas() {
         <>
           <MapView
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
             style={styles.map}
             showsUserLocation
             showsMyLocationButton

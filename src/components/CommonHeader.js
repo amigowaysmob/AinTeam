@@ -42,9 +42,12 @@ export default function CommonHeader({
     ]).start(() => {
       if (onBackPress) {
         onBackPress();
-        // navigation.goBack();
       } else {
-        // navigation.goBack();
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate("Home");
+        }
       }
     });
   };

@@ -123,7 +123,7 @@ const ExternalChat = () => {
 
       <ChatHeader
         title="Chat"
-        showBackButton={false}
+        showBackButton
         variant="maroon"
         rightButtonLabel="Internal Chat"
         onRightButtonPress={() => navigation.goBack()}

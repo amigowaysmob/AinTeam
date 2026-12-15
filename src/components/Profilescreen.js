@@ -122,7 +122,7 @@ const ProfileScreen = () => {
   const teamIcon = "people-outline";
   return (
     <View style={styles.container}>
-      <CommonHeader title={t("my_account")} showBackButton={false} />
+      <CommonHeader title={t("my_account")} />
       <Animated.View
         style={[
           styles.card,

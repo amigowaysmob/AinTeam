@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   useFocusEffect,
@@ -10,6 +9,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -291,7 +291,7 @@ const statusObj = statusList.find(
       <View style={styles.container}>
         <CommonHeader
           title={t("assigned_task")}
-          showBackButton={route?.params ? true : false}
+          showBackButton
           onBackPress={() => navigation?.goBack()}
         />
 
@@ -372,24 +372,13 @@ const statusObj = statusList.find(
             ListEmptyComponent={
               !loading &&
               tasks.length === 0 && (
-                <View style={{ alignItems: "center", marginTop: hp(5) }}>
-                  <Ionicons
-                    name="close"
-                    size={wp(20)}
-                    color="#CCC"
-                    style={{
-                      alignSelf: "center",
-                      marginTop: hp(5),
-                    }}
+                <View style={styles.emptyState}>
+                  <Image
+                    source={require("../../assets/no-task-img.png")}
+                    style={styles.emptyStateImage}
+                    resizeMode="contain"
+                    accessibilityLabel={t("no_tasks_found")}
                   />
-                  <Text
-                    style={{
-                      color: COLORS.gray,
-                      fontFamily: "Poppins_600SemiBold",
-                    }}
-                  >
-                    {t("no_tasks_found")}
-                  </Text>
                 </View>
               )
             }
@@ -432,6 +421,14 @@ const statusObj = statusList.find(
 }
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#f8f9fb" },
+  emptyState: {
+    alignItems: "center",
+    paddingTop: hp(3),
+  },
+  emptyStateImage: {
+    width: wp(78),
+    height: wp(78),
+  },
   card: {
     backgroundColor: "#fff",
     marginHorizontal: wp(4),

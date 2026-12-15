@@ -1,15 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as Device from "expo-device";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { ActivityIndicator } from "react-native-paper";
@@ -246,7 +245,7 @@ const openTaskModal = (task) => {
       <View style={styles.container}>
         <CommonHeader
           title={t("my_task")}
-          showBackButton={route?.params ? true : false}
+          showBackButton
           onBackPress={() => navigation?.goBack()}
         />
         {/* <Text style={{ color: COLORS.primary, fontFamily: "Poppins_400Regular", fontSize: wp(3.5), marginHorizontal: wp(4), marginTop: hp(1) }}>
@@ -327,24 +326,13 @@ const openTaskModal = (task) => {
             onEndReachedThreshold={0.5}
             ListEmptyComponent={
               !loading && (
-                <View style={{ alignItems: "center", marginTop: hp(5) }}>
-                  <Ionicons
-                    name="close"
-                    size={wp(20)}
-                    color="#CCC"
-                    style={{
-                      alignSelf: "center",
-                      marginTop: hp(5),
-                    }}
+                <View style={styles.emptyState}>
+                  <Image
+                    source={require("../../assets/no-task-img.png")}
+                    style={styles.emptyStateImage}
+                    resizeMode="contain"
+                    accessibilityLabel={t("no_tasks_found")}
                   />
-                  <Text
-                    style={{
-                      color: COLORS.gray,
-                      fontFamily: "Poppins_600SemiBold",
-                    }}
-                  >
-                    {t("no_tasks_found")}
-                  </Text>
                 </View>
               )
             }
@@ -374,6 +362,14 @@ const openTaskModal = (task) => {
 }
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#f8f9fb" },
+  emptyState: {
+    alignItems: "center",
+    paddingTop: hp(3),
+  },
+  emptyStateImage: {
+    width: wp(78),
+    height: wp(78),
+  },
   card: {
     backgroundColor: "#fff",
     marginHorizontal: wp(4),

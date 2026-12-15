@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
     Image,
@@ -24,8 +24,11 @@ export default function SelectTeamMembers({
     assignType
 }) {
     const { t } = useTranslation();
-    const teamUsers = teamMembers?.team_users || [];
-    console.log(teamUsers,"team")
+    const teamUsers = useMemo(() => {
+        if (Array.isArray(teamMembers?.team_users)) return teamMembers.team_users;
+        if (Array.isArray(teamMembers?.users)) return teamMembers.users;
+        return [];
+    }, [teamMembers?.team_users, teamMembers?.users]);
     const [selectedUsers, setSelectedUsers] = useState([]);
     const [searchText, setSearchText] = useState("");
     const [filteredUsers, setFilteredUsers] = useState(teamUsers);

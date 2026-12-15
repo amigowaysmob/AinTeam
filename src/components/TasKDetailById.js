@@ -7,10 +7,11 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Image,
+  ImageBackground,
   Keyboard, KeyboardAvoidingView, Platform,
   StyleSheet, Text,
   TextInput, TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { getStoredLanguage } from "../../app/i18ns";
@@ -326,10 +327,15 @@ export default function TaskMessages({ route }) {
     text.trim() || audioAttachment || mediaList.length > 0 || documents.length > 0;
 
   return (
+    <ImageBackground
+      source={require("../../assets/chatBg.jpg")}
+      style={{ flex: 1 }}
+      resizeMode="cover">
+
     <KeyboardAvoidingView
       style={{
         flex: 1,
-        backgroundColor: "#fff",
+        backgroundColor: "transparent",
         paddingBottom: isKeyboardOpen ? hp(5) : 0,
       }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -493,6 +499,7 @@ export default function TaskMessages({ route }) {
         }}
       />
     </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
 

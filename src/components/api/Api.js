@@ -1,6 +1,6 @@
-
+// export const BASE_URL = "https://billing.sonasanchay.com/api/?url=";
 // export const BASE_URL="https://billing.aingoldwallet.com/api/?url="
-export const BASE_URL="https://billing.aingoldwallet.ae/api/?url="
+ export const BASE_URL="https://billing.aingoldwallet.ae/api/?url="
 // export const BASE_URL = "https://kasjewellery.com/";
 const Live_URL = "https://kasjewellery.com/";
 // https://kasjewellery.org/api/?url=app-employee-site-settings

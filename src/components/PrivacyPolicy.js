@@ -19,7 +19,8 @@ export default function PrivacyPolicyScreen() {
             <ScrollView style={styles.container} contentContainerStyle={{ padding: wp(5) }}>
                 <Text style={styles.header}>AINTeam Jewellery - Privacy Policy</Text>
                 <Text style={styles.subHeader}>
-                    Your privacy is important to us. This policy explains how we handle employee and customer data in the AINTeam Jewellery Employee App.
+                    Your privacy is important to us. This policy explains how we handle employee and customer data in the a
+                     Jewellery Employee App.
                 </Text>
 
                 <View style={styles.section}>

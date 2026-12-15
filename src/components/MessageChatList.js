@@ -244,7 +244,7 @@ const MessageChatList = () => {
 /> */}
 <ChatHeader
   title="Chat"
-  showBackButton={false}
+  showBackButton
   variant="maroon"
   rightButtonLabel="External Chat"
   showRightDot={hasExternalUnread}

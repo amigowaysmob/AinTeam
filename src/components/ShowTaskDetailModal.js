@@ -132,12 +132,20 @@ const ShowTaskDetailModal = ({
   const [showStatusModal, setShowStatusModal] = useState(false);
   const handleDelete = async () => {
     setshowDelCOnfirm(false);
+    const ticketId = task?.ticket_id ?? task?.id;
+    const userId = profileDetails?.id;
+    if (!ticketId || !userId) {
+      showToast("Unable to delete task: user ID or ticket ID is missing", "error");
+      return;
+    }
+
     setLoading(true);
     try {
       const formData = new FormData();
-      formData.append("id", task?.id);
-      formData.append("delete", "1");
-      formData.append("user_id", profileDetails?.id);
+      formData.append("id", String(ticketId));
+      formData.append("ticket_id", String(ticketId));
+      formData.append("delete_task", "1");
+      formData.append("user_id", String(userId));
       const response = await fetch(`${BASE_URL}app-employee-update-task`, {
         method: "POST",
         headers: { Accept: "application/json" },

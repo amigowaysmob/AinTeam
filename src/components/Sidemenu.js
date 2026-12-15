@@ -766,11 +766,11 @@ const renderMenuItem = ({ item }) => {
                 data={listData}
                 keyExtractor={(item, index) => `${item?.key}-${index}`}
                 renderItem={renderMenuItem}
-                contentContainerStyle={{
-                  paddingBottom: hp(10),
-                  paddingTop: hp(1),
-                  paddingHorizontal: wp(1),
-                }}
+              contentContainerStyle={{
+  paddingBottom: hp(10),   // keep, so the last item clears the footer
+  paddingTop: hp(0.3),
+  paddingHorizontal: 0,
+}}
                 refreshControl={
                   <RefreshControl
                     refreshing={refreshing}
@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
   //   elevation: 5,
   // },
   menuItem: {
-    paddingVertical: hp(1.2),
+    paddingVertical: hp(1.),
     flexDirection: "row",
     alignItems: "center",
     borderBottomWidth: wp(0.5),
@@ -882,8 +882,8 @@ const styles = StyleSheet.create({
   width: SCREEN_WIDTH * 0.8,
   backgroundColor: COLORS.white,
   paddingTop:
-    (Platform.OS === "android" ? StatusBar.currentHeight || 0 : hp(4)) + hp(1),
-  paddingHorizontal: wp(3),
+    (Platform.OS === "android" ? StatusBar.currentHeight || 0 : hp(4)) + hp(0.3), // was hp(1)
+  paddingHorizontal: wp(2),   // was wp(3)
   shadowColor: "#000",
   shadowOpacity: 0.3,
   shadowOffset: { width: 3, height: 0 },
@@ -918,8 +918,8 @@ const styles = StyleSheet.create({
   paddingHorizontal: hp(2.5),
   height: hp(9),
 },
-  menuItem: {
-  paddingVertical: hp(1.6),
+menuItem: {
+  paddingVertical: hp(1.1),   // was hp(1.6)
   flexDirection: "row",
   alignItems: "center",
   borderBottomWidth: 1,

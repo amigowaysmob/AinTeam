@@ -49,6 +49,7 @@ export default function TaskMessages({ route }) {
   const [ticketDetails, setTicketDetails] = useState(null);
   const [statusList, setstatusList] = useState(null);
 
+const [editComment, setEditComment] = useState(null);
   const [mediaType, setMediaType] = useState(null);
   const flatListRef = useRef(null);
 
@@ -233,9 +234,50 @@ export default function TaskMessages({ route }) {
       );
       return;
     }
+    // if (!profileDetails?.id || !task?.id) return;
+    // setSending(true);
+    // try {
     if (!profileDetails?.id || !task?.id) return;
-    setSending(true);
-    try {
+
+// EDIT EXISTING COMMENT (frontend update)
+if (editComment) {
+  const selectedId = String(
+    editComment.id ?? editComment._id ?? editComment.created
+  );
+
+  if (!text.trim()) {
+    showToast("Please enter a comment", "error");
+    return;
+  }
+
+  setComments((prev) =>
+    prev.map((comment) => {
+      const commentId = String(
+        comment.id ?? comment._id ?? comment.created
+      );
+
+      if (commentId === selectedId) {
+        return {
+          ...comment,
+          description: text.trim(),
+          is_edited: true,
+        };
+      }
+
+      return comment;
+    })
+  );
+
+  showToast("Comment updated successfully", "success");
+
+  setText("");
+  setEditComment(null);
+
+  return;
+}
+
+setSending(true);
+try {
       const formData = new FormData();
       formData.append("user_id", profileDetails.id.toString());
       formData.append("task_id", task.id.toString());
@@ -325,7 +367,29 @@ export default function TaskMessages({ route }) {
   const mediaList = [...images, ...video];
   const hasContent =
     text.trim() || audioAttachment || mediaList.length > 0 || documents.length > 0;
+const handleEditComment = (item) => {
+  console.log("EDIT COMMENT DATA:", item);
 
+  setEditComment(item);
+  setText(item?.description || "");
+
+  // Clear new attachments while editing
+  setImages([]);
+  setVideo([]);
+  setDocuments([]);
+  setAudioAttachment(null);
+};
+const handleDeleteComment = async (item) => {
+  console.log("DELETE COMMENT:", item);
+
+  // Temporarily remove from frontend
+  setComments((prev) =>
+    prev.filter(
+      (comment) =>
+        comment.id !== item.id
+    )
+  );
+};
   return (
     <ImageBackground
       source={require("../../assets/chatBg.jpg")}
@@ -362,8 +426,56 @@ export default function TaskMessages({ route }) {
         openImageViewer={(uri) => openMediaViewer({ uri, type: "image" })}
         openVideoViewer={(uri) => openMediaViewer({ uri, type: "video" })}
         loadData={loadCommentsD}
+        onEditComment={handleEditComment}
+  onDeleteComment={handleDeleteComment}
       />
       <View style={styles.inputWrapper}>
+        {editComment && (
+  <View
+    style={{
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: wp(3),
+      paddingVertical: hp(1),
+      backgroundColor: "#e8f5e9",
+      borderLeftWidth: 3,
+      borderLeftColor: COLORS.primary,
+    }}
+  >
+    <View>
+      <Text
+        style={{
+          color: COLORS.primary,
+          fontFamily: "Poppins_600SemiBold",
+          fontSize: wp(3.5),
+        }}
+      >
+        Editing Message
+      </Text>
+
+      <Text
+        numberOfLines={1}
+        style={{
+          color: "#555",
+          fontSize: wp(3),
+          maxWidth: wp(70),
+        }}
+      >
+        {editComment.description}
+      </Text>
+    </View>
+
+    <TouchableOpacity
+      onPress={() => {
+        setEditComment(null);
+        setText("");
+      }}
+    >
+      <Ionicons name="close-circle" size={wp(6)} color="red" />
+    </TouchableOpacity>
+  </View>
+)}
         {audioAttachment && (
           <View style={styles.audioPreviewContainer}>
             <Text style={{ marginRight: wp(2) }}>🎤 Audio Attached</Text>
@@ -418,7 +530,12 @@ export default function TaskMessages({ route }) {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={`${t("write_a_comment")} ...`}
+              // placeholder={`${t("write_a_comment")} ...`}
+                placeholder={
+                  editComment
+                    ? "Edit your message..."
+                    : `${t("write_a_comment")} ...`
+                }
               style={styles.textInput}
               placeholderTextColor="#666"
               multiline
@@ -458,12 +575,18 @@ export default function TaskMessages({ route }) {
               style={[styles.sendButton, { left: hp(0.1), bottom: hp(0.2) }]}
               disabled={sending}
             >
-              <Ionicons
+              {/* <Ionicons
                 name="send"
                 size={wp(8.8)}
                 color={COLORS.primary}
                 style={{ marginRight: wp(2) }}
-              />
+              /> */}
+              <Ionicons
+  name={editComment ? "checkmark-circle" : "send"}
+  size={wp(8.8)}
+  color={COLORS.primary}
+  style={{ marginRight: wp(2) }}
+/>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity

@@ -145,7 +145,7 @@ export default function StackNavi() {
        <Stack.Screen name="AdminAttendanceDetails" component={AdminAttendanceDetails}/>  
        <Stack.Screen name="AdminEmployeeAttendanceDetail" component={AdminEmployeeAttendanceDetail}/>
        <Stack.Screen name="TaskMessages" component={TaskMessages} />
-       <Stack.Screen name="ForwardScreen" component={ForwardScreen} />
+       <Stack.Screen name="ForwardScreen" component={ForwardScreen}/>
 
     </Stack.Navigator> 
   );

@@ -745,8 +745,6 @@ export default function Homescreen() {
     console.log("App images error:", error);
   }
 };
-  
-
   useEffect(() => {
     fetchAppImages();
   }, []);
@@ -968,7 +966,10 @@ export default function Homescreen() {
   }, []);
 
   const fetchHomepageData = async () => {
-    if (!employeeId) return;
+    if (!employeeId) {
+      setLoading(false);
+      return;
+    }
     try {
       if (!refreshing) setLoading(true);
       const response = await fetchData("app-employee-homepage", "POST", {
@@ -980,6 +981,10 @@ export default function Homescreen() {
         response?.text === "Success" ||
         response?.text === "Fetched successfully"
       ) {
+        console.log(
+          "[HomeHeader] Backend app-employee-homepage header_image:",
+          getSection(response.data, "header_image") ?? "(empty)",
+        );
         setHomepageData(response.data);
       } else {
         console.warn("API returned failure:", response);
@@ -1071,10 +1076,10 @@ export default function Homescreen() {
   bannerUrl: appImages?.homeBanner || headerImageUrl,
 };
 
-  const createTaskData = {
-    label: "Create Task",
-    canCreate: true,
-  };
+  // const createTaskData = {
+  //   label: "Create Task",
+  //   canCreate: true,
+  // };
 
   const quickItems = [
     {
@@ -1222,10 +1227,7 @@ export default function Homescreen() {
               onPressItem={() => navigation.navigate("TaskManagementAdmin")}
             />
             <TaskRow homepageData={homepageData} />
-            {/* <CreateTaskButton
-              data={createTaskData}
-              onPress={() => navigation.navigate("CreateTask")}
-            /> */}
+           
           </>
         ) : (
           <View style={styles.loaderContainer}>

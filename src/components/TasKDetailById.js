@@ -11,7 +11,7 @@ import {
   Keyboard, KeyboardAvoidingView, Platform,
   StyleSheet, Text,
   TextInput, TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { getStoredLanguage } from "../../app/i18ns";
@@ -328,10 +328,10 @@ export default function TaskMessages({ route }) {
 
   return (
     <ImageBackground
-    source={require("../../assets/chatBg.jpg")}   // your image path
-    style={{ flex: 1 }}
-    resizeMode="cover"
-  >
+      source={require("../../assets/chatBg.jpg")}
+      style={{ flex: 1 }}
+      resizeMode="cover">
+
     <KeyboardAvoidingView
       style={{
         flex: 1,

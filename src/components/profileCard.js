@@ -305,7 +305,7 @@ const Stat = ({ icon, label, value, suffix = "", dotColor }) => (
     <View style={[styles.dot, { backgroundColor: dotColor }]} />
     <View style={styles.statLabelRow}>
       {icon}
-      <Text style={styles.statLabel} numberOfLines={1}>
+      <Text style={styles.statLabel} numberOfLines={2}>
         {label}
       </Text>
     </View>
@@ -523,13 +523,15 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "stretch",
   },
   stat: {
-    width: "31%",
+    width: "31.5%",
+    minWidth: 0,
     alignItems: "center",
     paddingTop: hp(0.9),
     paddingBottom: hp(0.6),
-    paddingHorizontal: wp(1),
+    paddingHorizontal: wp(0.5),
     borderRadius: wp(2),
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.3)",
@@ -548,12 +550,19 @@ const styles = StyleSheet.create({
     height: wp(1.4),
     borderRadius: wp(0.7),
   },
-  statLabelRow: { flexDirection: "row", alignItems: "center" },
+  statLabelRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   statLabel: {
+    flexShrink: 1,
     color: "#FFE3B0",
-    fontSize: wp(2.5),
+    fontSize: wp(2.3),
     fontFamily: "Poppins_500Medium",
-    marginLeft: wp(1),
+    marginLeft: wp(0.6),
+    textAlign: "center",
   },
   statValue: {
     color: GOLD_NUM,

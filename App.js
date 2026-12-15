@@ -310,9 +310,10 @@ import {
   Poppins_900Black_Italic,
   useFonts,
 } from "@expo-google-fonts/poppins";
-import AsyncStorage from "@react-native-async-storage/async-storage"; // or SecureStore, whichever you use for login
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { NavigationContainer } from "@react-navigation/native";
+import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { useEffect, useState } from "react";
 import {
@@ -335,8 +336,7 @@ import NoInternetScreen from "./NoInternetScreen";
 import { navigate, navigationRef } from "./src/components/navigation/RootNavigation";
 import StackNavi from "./src/components/navigation/StackNavi";
 import ServerDownScreen from "./src/components/ServerDown";
-import { setProfileDetails, setTokens, store } from "./src/components/store/store";
-
+import { setProfileDetails, store } from "./src/components/store/store";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -403,20 +403,27 @@ function AppContent({ isConnected, onRetry }) {
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    (async () => {
+    let isActive = true;
+
+    const restoreProfile = async () => {
       try {
         const userData = await AsyncStorage.getItem("USER_DATA");
-        const token = await AsyncStorage.getItem("token");
-
-        if (userData) dispatch(setProfileDetails(JSON.parse(userData)));
-        if (token) dispatch(setTokens(token));
-      } catch (e) {
-        console.log("Auth restore failed:", e?.message);
+        if (userData) {
+          dispatch(setProfileDetails(JSON.parse(userData)));
+        }
+      } catch (error) {
+        console.error("Auth restore failed:", error);
       } finally {
-        setAuthReady(true);
+        if (isActive) setAuthReady(true);
       }
-    })();
-  }, []);
+    };
+
+    restoreProfile();
+
+    return () => {
+      isActive = false;
+    };
+  }, [dispatch]);
 
   if (serverDown) return <ServerDownScreen />;
   if (!isConnected) return <NoInternetScreen onRetry={onRetry} />;
@@ -492,7 +499,7 @@ const checkVersion = async () => {
 
   try {
     const latest = await VersionCheck.getLatestVersion({
-      provider: "playStore",
+      provider: Platform.OS === "ios" ? "appStore" : "playStore",
     });
     const current = VersionCheck.getCurrentVersion();
 
@@ -519,10 +526,12 @@ const isUpdateAvailable = (current, latest) => {
 };
 
   const goToStore = () => {
-    const url =
-      Platform.OS === "android"
-        ? `market://details?id=${VersionCheck.getPackageName()}`
-        : `itms-apps://apps.apple.com/app/idYOUR_APP_ID`;
+    const appStoreId = Constants.expoConfig?.extra?.appStoreId;
+    const url = Platform.OS === "android"
+      ? `market://details?id=${VersionCheck.getPackageName()}`
+      : appStoreId
+        ? `itms-apps://apps.apple.com/app/id${appStoreId}`
+        : "itms-apps://apps.apple.com/";
     Linking.openURL(url).catch((err) =>
       console.error("Failed to open store:", err),
     );

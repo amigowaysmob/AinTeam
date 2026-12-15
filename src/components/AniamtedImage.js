@@ -8,8 +8,7 @@ import { hp, wp } from "../../app/resources/dimensions";
 export default function LogoAnimated() {
   const slideAnim = useRef(new Animated.Value(-hp(20))).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const siteDetails = useSelector(
-    (state) => state?.auth?.siteDetails?.data?.[0] ?state?.auth?.siteDetails?.data?.[0] :  {});
+  const siteDetails = useSelector((state) => state.auth?.siteDetails?.data?.[0] ?? null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   useEffect(() => {

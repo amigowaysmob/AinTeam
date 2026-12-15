@@ -14,7 +14,7 @@ const ForegroundLocationDisclosure = ({ visible, onAllow, onDeny }) => {
         <View style={styles.card}>
           <Text style={styles.title}>Location Access</Text>
           <Text style={styles.body}>
-            AINTeam Employee uses your location while you use the app to verify
+            AIN Employee uses your location while you use the app to verify
             you are at your registered work zone when you punch in or out.
           </Text>
           <Text style={styles.body}>

@@ -1516,7 +1516,7 @@ const styles = StyleSheet.create({
 
   menuContent: {
     paddingHorizontal: wp(3.5),
-    paddingTop: hp(2),
+    paddingTop: hp(1.5),
     paddingBottom: hp(10),
   },
 
@@ -1524,15 +1524,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: wp(4),
     paddingHorizontal: wp(4),
-    paddingVertical: hp(1),
+    paddingVertical: hp(0.6),
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: "#EAEAEA",
   },
 
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: hp(5.8),
+    minHeight: hp(6.8),
   },
 
   menuIcon: {

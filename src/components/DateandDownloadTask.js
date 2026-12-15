@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import dayjs from "dayjs";
 import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { useSelector } from 'react-redux';
 import { getStoredLanguage } from '../../app/i18ns';
@@ -31,46 +33,55 @@ const DateandDownloadTask = ({ onDateSelect, fromDate, toDate, taskFlag,
         return;
       }
       setIsDownloading(true);
-      // Step 1: Check if user has already picked a Downloads folder
-      let directoryUri = await AsyncStorage.getItem('DOWNLOADS_URI');
-      if (!directoryUri) {
-        const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
-        if (!permission.granted) {
-          // alert("Permission denied");
-          showToast(t('Permission Denied'), 'error');
-          setIsDownloading(false);
+      if (Platform.OS === "android") {
+        let directoryUri = await AsyncStorage.getItem('DOWNLOADS_URI');
+        if (!directoryUri) {
+          const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+          if (!permission.granted) {
+            showToast(t('Permission Denied'), 'error');
+            return;
+          }
+          directoryUri = permission.directoryUri;
+          await AsyncStorage.setItem('DOWNLOADS_URI', directoryUri);
+        }
+
+        const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(
+          directoryUri,
+          fileName,
+          'text/csv'
+        );
+
+        const downloadRes = await FileSystem.downloadAsync(
+          downloadUrl,
+          FileSystem.cacheDirectory + fileName
+        );
+
+        const base64 = await FileSystem.readAsStringAsync(downloadRes.uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        await FileSystem.StorageAccessFramework.writeAsStringAsync(fileUri, base64, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+      } else {
+        const downloadRes = await FileSystem.downloadAsync(
+          downloadUrl,
+          `${FileSystem.documentDirectory}${fileName}`
+        );
+        if (!(await Sharing.isAvailableAsync())) {
+          showToast("Sharing is not available on this device", 'error');
           return;
         }
-        directoryUri = permission.directoryUri;
-        await AsyncStorage.setItem('DOWNLOADS_URI', directoryUri);
+        await Sharing.shareAsync(downloadRes.uri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Save report',
+          UTI: 'public.comma-separated-values-text',
+        });
       }
-
-      // Step 2: Create file in Downloads folder
-      const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(
-        directoryUri,
-        fileName,
-        'text/csv'
-      );
-
-      // Step 3: Download the file to cache
-      const downloadRes = await FileSystem.downloadAsync(
-        downloadUrl,
-        FileSystem.cacheDirectory + fileName
-      );
-
-      // Step 4: Read as base64
-      const base64 = await FileSystem.readAsStringAsync(downloadRes.uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      // Step 5: Write to SAF
-      await FileSystem.StorageAccessFramework.writeAsStringAsync(fileUri, base64, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
       showToast(message, 'success');
     } catch (err) {
       console.error("❌ Save Report Error:", err);
-      showToast(message, 'er');
+      showToast("Failed to save report", 'error');
     } finally {
       setIsDownloading(false);
     }
@@ -122,11 +133,7 @@ const DateandDownloadTask = ({ onDateSelect, fromDate, toDate, taskFlag,
   };
 
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return dayjs(date).format("DD/MM/YYYY");
   };
 
   const formatRange = () => {

@@ -539,6 +539,9 @@ export default function MpinLoginScreen() {
               ref={pinRef}
               value={mpin}
               onTextChange={setMpin}
+              cellSize={wp(15)}
+              cellSpacing={wp(2.5)}
+              containerStyle={styles.pinInput}
               cellStyle={styles.otpInput}
               cellStyleFocused={{
                 ...styles.otpInput,
@@ -546,6 +549,8 @@ export default function MpinLoginScreen() {
                 backgroundColor: "#fff",
                 borderWidth: 2,
               }}
+              cellStyleFilled={styles.otpInputFilled}
+              textStyle={styles.otpText}
               codeLength={4}
               keyboardType="number-pad"
               password={true}
@@ -565,6 +570,9 @@ export default function MpinLoginScreen() {
           <View
             style={{
               flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
               marginVertical: hp(1),
             }}>
             <Pressable onPress={fnGetOtpForget}>
@@ -573,8 +581,7 @@ export default function MpinLoginScreen() {
                   styles.title,
                   {
                     fontSize: wp(4),
-                    alignSelf: "flex-end",
-                    marginHorizontal: wp(5),
+                    alignSelf: "center",
                     fontFamily: "Poppins_600SemiBold",
                   },
                 ]}>
@@ -588,8 +595,7 @@ export default function MpinLoginScreen() {
                 styles.title,
                 {
                   fontSize: wp(4),
-                  alignSelf: "flex-end",
-                  marginHorizontal: wp(5),
+                  alignSelf: "center",
                   fontFamily: "Poppins_400Regular",
                   textDecorationLine: "underline",
                 },
@@ -622,23 +628,31 @@ const styles = StyleSheet.create({
     color: "#444",
   },
   otpInput: {
-    width: wp(16),
-    height: hp(7),
+    height: wp(15),
     borderWidth: 1,
     borderColor: COLORS.ashGrey,
+    borderRadius: wp(3),
+    backgroundColor: "#f8f8f8",
+  },
+  otpInputFilled: {
+    borderColor: COLORS.primary,
+    backgroundColor: "#fff",
+  },
+  otpText: {
     textAlign: "center",
     fontSize: wp(6),
-    borderRadius: wp(2),
     color: COLORS.primary,
-    backgroundColor: "#f8f8f8",
-    marginHorizontal: wp(1),
-    marginRight: wp(4),
+    fontFamily: "Poppins_600SemiBold",
+  },
+  pinInput: {
+    alignSelf: "center",
   },
   pinContainer: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: hp(2),
-    paddingHorizontal: wp(4),
     borderRadius: wp(3),
-    alignSelf: "center",
   },
   pinContainerPressed: {
     transform: [{ scale: 0.98 }],

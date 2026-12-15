@@ -16,7 +16,7 @@ export default function OurStoreScreen() {
                 onBackPress={() => navigation.goBack()}
             />
             <ScrollView style={styles.container} contentContainerStyle={{ padding: wp(5) }}>
-                <Text style={styles.header}>AINTeam Jewellery</Text>
+                <Text style={styles.header}>AINTeamJewellery</Text>
                 <Text style={styles.subHeader}>
                     Explore our exclusive collections and offerings for our valued customers.
                 </Text>

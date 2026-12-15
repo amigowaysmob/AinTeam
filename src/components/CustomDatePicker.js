@@ -414,6 +414,8 @@
 
 
 
+
+
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useMemo, useState } from "react";
@@ -534,7 +536,10 @@ const CustomDateRangePickerModal = ({
             Alert.alert("Invalid Date", "Please select both From and To dates");
             return;
         }
-        onConfirm({ from: fromDate.toDate(), to: toDate.toDate() });
+        onConfirm({
+            from: fromDate.format("YYYY-MM-DD"),
+            to: toDate.format("YYYY-MM-DD"),
+        });
         onClose();
     };
 

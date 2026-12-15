@@ -549,6 +549,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Image,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -562,7 +563,6 @@ import { useSelector } from "react-redux";
 import { COLORS } from "../../app/resources/colors";
 import { hp, wp } from "../../app/resources/dimensions";
 import { fetchData } from "./api/Api";
-
 // Fallback icons for backend tabs
 const ICON_MAP = {
   personal_details: "person-outline",
@@ -668,7 +668,60 @@ const Item = ({ label, value, icon }) => (
     </View>
   </View>
 );
+const isImageUrl = (value) =>
+  typeof value === "string" &&
+  /^https?:\/\/.+\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(value.trim());
 
+const DocumentItem = ({ label, value, icon }) => {
+  const [preview, setPreview] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <View style={styles.item}>
+      <View style={styles.iconBox}>
+        <Ionicons name={icon} size={wp(5)} color="#823169" />
+      </View>
+
+      <View style={{ flex: 1 }}>
+        <Text style={styles.label}>{label}</Text>
+
+        {isImageUrl(value) && !failed ? (
+          <>
+            <TouchableOpacity activeOpacity={0.8} onPress={() => setPreview(true)}>
+              <Image
+                source={{ uri: value }}
+                style={styles.docImage}
+                resizeMode="cover"
+                onError={() => setFailed(true)}
+              />
+            </TouchableOpacity>
+
+            <Modal
+              visible={preview}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setPreview(false)}
+            >
+              <TouchableOpacity
+                activeOpacity={1}
+                style={styles.previewOverlay}
+                onPress={() => setPreview(false)}
+              >
+                <Image
+                  source={{ uri: value }}
+                  style={styles.previewImage}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+            </Modal>
+          </>
+        ) : (
+          <Text style={styles.value}>{value || "-"}</Text>
+        )}
+      </View>
+    </View>
+  );
+};
 export default function ProfileScreenTabs() {
   const { t } = useTranslation();
 
@@ -698,7 +751,7 @@ export default function ProfileScreenTabs() {
         }
       );
 
-      console.log("PROFILE RESPONSE:", response);
+      console.log(JSON.stringify(response, null, 2));
 
       if (response?.success) {
         const userData = response?.data?.user_data;
@@ -1085,22 +1138,36 @@ export default function ProfileScreenTabs() {
   );
 
   // Documents details
-  const renderDocuments = () => (
-    <View style={styles.card}>
-      <Item
-        label={t("address_proof")}
-        value={documents?.address_proof}
-        icon="document-attach-outline"
-      />
+  // const renderDocuments = () => (
+  //   <View style={styles.card}>
+  //     <Item
+  //       label={t("address_proof")}
+  //       value={documents?.address_proof}
+  //       icon="document-attach-outline"
+  //     />
 
-      <Item
-        label={t("education_certificates_issued")}
-        value={documents?.education_certificates_issued_details}
-        icon="school-outline"
-      />
-    </View>
-  );
+  //     <Item
+  //       label={t("education_certificates_issued")}
+  //       value={documents?.education_certificates_issued_details}
+  //       icon="school-outline"
+  //     />
+  //   </View>
+  // );
+const renderDocuments = () => (
+  <View style={styles.card}>
+    <DocumentItem
+      label={t("address_proof")}
+      value={documents?.address_proof}
+      icon="document-attach-outline"
+    />
 
+    <DocumentItem
+      label={t("education_certificates_issued")}
+      value={documents?.education_certificates_issued_details}
+      icon="school-outline"
+    />
+  </View>
+);
   // Exit details
   const renderExit = () => (
     <View style={styles.card}>
@@ -1623,7 +1690,25 @@ iconBox: {
     backgroundColor: "#EEEEEE",
     marginRight: wp(3),
   },
+docImage: {
+  width: "100%",
+  height: hp(18),
+  borderRadius: wp(2),
+  marginTop: hp(0.5),
+  backgroundColor: "#F2F2F2",
+},
 
+previewOverlay: {
+  flex: 1,
+  backgroundColor: "rgba(0,0,0,0.9)",
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+previewImage: {
+  width: "100%",
+  height: "80%",
+},
   skeletonMenuLine: {
     width: "55%",
     height: hp(1.5),

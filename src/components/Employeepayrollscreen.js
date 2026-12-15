@@ -1442,11 +1442,18 @@ useEffect(() => {
         year: selectedYear,
       });
 
+      // if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+      //   setPayroll(res.data[0]);
+      // } else {
+      //   setPayroll(null);
+      // }
       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-        setPayroll(res.data[0]);
-      } else {
-        setPayroll(null);
-      }
+  console.log("PAYROLL DATA:", JSON.stringify(res.data[0], null, 2));
+  setPayroll(res.data[0]);
+} else {
+  console.log("PAYROLL NOT FOUND:", res);
+  setPayroll(null);
+}
     } catch (error) {
       console.log("Payroll fetch error:", error);
       showToast("Failed to load payroll", "error");
@@ -1526,12 +1533,122 @@ useEffect(() => {
   /**
    * Download the payslip PDF for the currently loaded payroll record.
    */
-  const handleDownloadPdf = useCallback(async () => {
-    if (!payroll?._id) {
-      Alert.alert("Error", "No payroll record to download.");
+  // const handleDownloadPdf = useCallback(async () => {
+  //   if (!payroll?._id) {
+  //     Alert.alert("Error", "No payroll record to download.");
+  //     return;
+  //   }
+
+  //   try {
+  //     setDownloading(true);
+
+  //     const response = await fetch(`${BASE_URL}?url=payroll/export-pdf`, {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Accept: "application/pdf",
+  //       },
+  //       body: JSON.stringify({
+  //         payrollId: payroll._id,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error(`Server returned status ${response.status}`);
+  //     }
+
+  //     // Don't trust the content-type header — sniff the real bytes instead.
+  //     const blob = await response.blob();
+
+  //     const textPreview = await new Promise((resolve, reject) => {
+  //       const reader = new FileReader();
+  //       reader.onload = () => resolve(reader.result);
+  //       reader.onerror = () => reject(new Error("Failed to read response body"));
+  //       reader.readAsText(blob);
+  //     });
+
+  //     if (textPreview.trim().startsWith("%PDF")) {
+  //       await saveBlobAsPdf(blob);
+  //       return;
+  //     }
+
+  //     let json;
+  //     try {
+  //       json = JSON.parse(textPreview);
+  //     } catch (parseErr) {
+  //       throw new Error("Server did not return a valid PDF file.");
+  //     }
+
+  //     console.log("Payslip PDF endpoint returned JSON instead of a file:", json);
+
+  //     const pdfLink = json?.url || json?.pdfUrl || json?.data?.url;
+
+  //     if (pdfLink) {
+  //       const fileResponse = await fetch(pdfLink);
+  //       if (!fileResponse.ok) {
+  //         throw new Error(`Failed to fetch generated PDF (status ${fileResponse.status})`);
+  //       }
+  //       const pdfBlob = await fileResponse.blob();
+  //       await saveBlobAsPdf(pdfBlob);
+  //       return;
+  //     }
+
+  //     throw new Error(json?.message || "Server did not return a PDF file.");
+  //   } catch (err) {
+  //     console.error("Payslip PDF download error:", err);
+  //     Alert.alert("Error", err.message || "Failed to download payslip PDF.");
+  //   } finally {
+  //     setDownloading(false);
+  //   }
+  // }, [payroll, selectedMonth, selectedYear]);
+
+const handleDownloadPdf = useCallback(async () => {
+  const payrollId = payroll?._id || payroll?.id || payroll?.payrollId;
+
+  console.log("PAYROLL OBJECT:", JSON.stringify(payroll, null, 2));
+  console.log("PAYROLL ID:", payrollId);
+
+  if (!payrollId) {
+    Alert.alert(
+      "Error",
+      "Payroll ID is missing. Please check the payroll API response."
+    );
+    return;
+  }
+
+  try {
+    setDownloading(true);
+
+    const response = await fetch(`${BASE_URL}?url=payroll/export-pdf`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/pdf",
+      },
+      body: JSON.stringify({
+        payrollId: payrollId,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server returned status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+
+    const textPreview = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Failed to read response body"));
+      reader.readAsText(blob);
+    });
+
+    if (textPreview.trim().startsWith("%PDF")) {
+      await saveBlobAsPdf(blob);
       return;
     }
 
+    let json;
     try {
       setDownloading(true);
       const sessionToken = await getSessionToken();
@@ -1593,7 +1710,33 @@ useEffect(() => {
     } finally {
       setDownloading(false);
     }
-  }, [payroll, selectedMonth, selectedYear]);
+
+    console.log("PDF API RESPONSE:", json);
+
+    const pdfLink = json?.url || json?.pdfUrl || json?.data?.url;
+
+    if (pdfLink) {
+      const fileResponse = await fetch(pdfLink);
+
+      if (!fileResponse.ok) {
+        throw new Error(
+          `Failed to fetch generated PDF (status ${fileResponse.status})`
+        );
+      }
+
+      const pdfBlob = await fileResponse.blob();
+      await saveBlobAsPdf(pdfBlob);
+      return;
+    }
+
+    throw new Error(json?.message || "Server did not return a PDF file.");
+  } catch (err) {
+    console.error("Payslip PDF download error:", err);
+    Alert.alert("Error", err.message || "Failed to download payslip PDF.");
+  } finally {
+    setDownloading(false);
+  }
+}, [payroll]);
 
   const formatCurrency = (value) =>
     `₹${Number(value ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

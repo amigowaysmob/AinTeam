@@ -296,7 +296,7 @@
 
 
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Animated, Image, Pressable, StyleSheet, Text, View,
 } from "react-native";

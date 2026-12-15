@@ -449,7 +449,9 @@ import {
   FlatList,
   Image,
   Modal,
+  Platform,
   RefreshControl,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -734,8 +736,14 @@ const renderMenuItem = ({ item }) => {
 
   return (
     <>
-      <Modal transparent visible={visible} animationType="none">
-        <View style={[styles.modalWrapper, { height: SCREEN_HEIGHT }]}>
+     <Modal
+  transparent
+  visible={visible}
+  animationType="none"
+  statusBarTranslucent
+  onRequestClose={handleClose}
+>
+  <View style={styles.modalWrapper}>
           {/* Overlay */}
           <TouchableWithoutFeedback onPress={handleClose}>
             <View style={styles.overlay} />
@@ -830,20 +838,20 @@ const renderMenuItem = ({ item }) => {
 const styles = StyleSheet.create({
   modalWrapper: { flex: 1, flexDirection: "row" },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.3)" },
-  container: {
-    position: "absolute",
-    top: wp(9),
-    bottom: hp(4),
-    width: SCREEN_WIDTH * 0.8,
-    backgroundColor: COLORS.white,
-    paddingVertical: hp(2.5),
-    paddingHorizontal: wp(3),
-    shadowColor: "#000",
-    shadowOpacity: 0.3,
-    shadowOffset: { width: 3, height: 0 },
-    shadowRadius: 5,
-    elevation: 5,
-  },
+  // container: {
+  //   position: "absolute",
+  //   top: wp(9),
+  //   bottom: hp(4),
+  //   width: SCREEN_WIDTH * 0.8,
+  //   backgroundColor: COLORS.white,
+  //   paddingVertical: hp(2.5),
+  //   paddingHorizontal: wp(3),
+  //   shadowColor: "#000",
+  //   shadowOpacity: 0.3,
+  //   shadowOffset: { width: 3, height: 0 },
+  //   shadowRadius: 5,
+  //   elevation: 5,
+  // },
   menuItem: {
     paddingVertical: hp(1.2),
     flexDirection: "row",
@@ -867,20 +875,49 @@ const styles = StyleSheet.create({
     color: "#333",
     textTransform: "capitalize",
   },
+  container: {
+  position: "absolute",
+  top: 0,
+  bottom: 0,
+  width: SCREEN_WIDTH * 0.8,
+  backgroundColor: COLORS.white,
+  paddingTop:
+    (Platform.OS === "android" ? StatusBar.currentHeight || 0 : hp(4)) + hp(1),
+  paddingHorizontal: wp(3),
+  shadowColor: "#000",
+  shadowOpacity: 0.3,
+  shadowOffset: { width: 3, height: 0 },
+  shadowRadius: 5,
+  elevation: 5,
+},
+  // footer: {
+  //   position: "absolute",
+  //   bottom: hp(2),
+  //   left: 0,
+  //   width: wp(80),
+  //   borderTopWidth: 1,
+  //   borderTopColor: "#CCC",
+  //   backgroundColor: COLORS.white,
+  //   alignItems: "center",
+  //   justifyContent: "space-between",
+  //   flexDirection: "row",
+  //   paddingHorizontal: hp(2.5),
+  //   height: hp(9),
+  // },
   footer: {
-    position: "absolute",
-    bottom: hp(2),
-    left: 0,
-    width: wp(80),
-    borderTopWidth: 1,
-    borderTopColor: "#CCC",
-    backgroundColor: COLORS.white,
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexDirection: "row",
-    paddingHorizontal: hp(2.5),
-    height: hp(9),
-  },
+  position: "absolute",
+  bottom: 0,
+  left: 0,
+  width: SCREEN_WIDTH * 0.8,
+  borderTopWidth: 1,
+  borderTopColor: "#CCC",
+  backgroundColor: COLORS.white,
+  alignItems: "center",
+  justifyContent: "space-between",
+  flexDirection: "row",
+  paddingHorizontal: hp(2.5),
+  height: hp(9),
+},
   menuItem: {
   paddingVertical: hp(1.6),
   flexDirection: "row",

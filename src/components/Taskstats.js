@@ -375,7 +375,7 @@ const TaskStats = () => {
           {
             id: 5,
             title: "Open Tickets",
-            value: stats.open_tickets,
+            value: 0,
             status: "open_tickets",
             icon: "confirmation-number",
             color: "#00545A",

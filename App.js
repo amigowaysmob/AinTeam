@@ -346,6 +346,57 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// function AppContent({ isConnected, onRetry }) {
+//   const dispatch = useDispatch();
+//   const serverDown = useSelector((state) => state?.auth?.serverDown);
+//   const [authReady, setAuthReady] = useState(false);
+
+  // useEffect(() => {
+  //   (async () => {
+  //     try {
+  //       const token = await AsyncStorage.getItem("token");   // use the SAME key as your login
+  //       const profile = await AsyncStorage.getItem("profile"); // only if your login saves it
+  //       if (token) {
+  //         dispatch(setTokens(token));
+  //         if (profile) dispatch(updateProfile(JSON.parse(profile)));
+  //       }
+  //     } catch (e) {
+  //       console.log("Auth restore failed:", e?.message);
+  //     } finally {
+  //       setAuthReady(true);
+  //     }
+  //   })();
+  // }, []);
+
+//   useEffect(() => {
+//   (async () => {
+//     try {
+//       const userData = await AsyncStorage.getItem("USER_DATA");
+//       const token = await AsyncStorage.getItem("token");
+
+//       if (userData) dispatch(setProfileDetails(JSON.parse(userData)));
+//       if (token) dispatch(setTokens(token));
+//     } catch (e) {
+//       console.log("Auth restore failed:", e?.message);
+//     } finally {
+//       setAuthReady(true);
+//     }
+//   })();
+// }, []);
+
+//   if (serverDown) return <ServerDownScreen />;
+//   if (!isConnected) return <NoInternetScreen onRetry={onRetry} />;
+//   if (!authReady) return null;
+
+//   return (
+//     <ToastProvider>
+//       <NavigationContainer ref={navigationRef}>
+//         <StackNavi />
+//       </NavigationContainer>
+//     </ToastProvider>
+//   );
+// }
+
 function AppContent({ isConnected, onRetry }) {
   const dispatch = useDispatch();
   const serverDown = useSelector((state) => state?.auth?.serverDown);
@@ -386,7 +437,6 @@ function AppContent({ isConnected, onRetry }) {
     </ToastProvider>
   );
 }
-
 export default function App() {
   const [isConnected, setIsConnected] = useState(true);
   const [visible, setVisible] = useState(false);

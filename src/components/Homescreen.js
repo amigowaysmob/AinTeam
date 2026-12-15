@@ -976,6 +976,7 @@ export default function Homescreen() {
         user_id: employeeId,
         lang: lang || "en",
       });
+      console.log("HOMEPAGE FULL RESPONSE:", JSON.stringify(response, null, 2));
       if (
         response?.text === "Success" ||
         response?.text === "Fetched successfully"

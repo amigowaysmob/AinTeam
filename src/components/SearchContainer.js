@@ -145,7 +145,7 @@ const clearStatus = () => {
       )}
 
       {/* Status Dropdown Modal */}
-      <Modal
+      {/* <Modal
         transparent
         visible={showDropdown}
         animationType="none"
@@ -155,7 +155,7 @@ const clearStatus = () => {
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback>
               <View style={styles.bottomSheet}>
-                {/* Modal Header */}
+                
                 <View
                   style={{
                     flexDirection: "row",
@@ -181,7 +181,7 @@ const clearStatus = () => {
                   </Pressable>
                 </View>
 
-                {/* Status Options */}
+                
                 {filterList.map((status, index) => {
                   const { icon, color } = getStatusStyle(status);
                   return (
@@ -203,7 +203,57 @@ const clearStatus = () => {
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
-      </Modal>
+      </Modal> */}
+
+
+      <Modal
+  transparent
+  visible={showDropdown}
+  animationType="slide"
+  onRequestClose={() => setShowDropdown(false)}
+>
+  <TouchableWithoutFeedback onPress={() => setShowDropdown(false)}>
+    <View style={styles.modalOverlay}>
+      <TouchableWithoutFeedback>
+        <View style={styles.bottomSheet}>
+          <View style={styles.handle} />
+
+          {/* Header */}
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>
+              {t("sort_by", { defaultValue: "Sort By" })}
+            </Text>
+            <Pressable
+              style={styles.modalCloseButton}
+              onPress={() => setShowDropdown(false)}
+            >
+              <Icon name="close" size={wp(5)} color="#E02424" />
+            </Pressable>
+          </View>
+
+          {/* Options: All + every status from the API */}
+          {[null, ...filterList].map((status) => {
+            const selected = (selectedStatus ?? null) === status;
+            return (
+              <Pressable
+                key={status ?? "all"}
+                style={styles.dropdownItem}
+                onPress={() => handleStatusSelect(status)}
+              >
+                <View style={[styles.radioOuter, selected && styles.radioOuterActive]}>
+                  {selected && <View style={styles.radioInner} />}
+                </View>
+                <Text style={[styles.optionText, selected && styles.optionTextActive]}>
+                  {status ?? t("all", { defaultValue: "All" })}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </TouchableWithoutFeedback>
+    </View>
+  </TouchableWithoutFeedback>
+</Modal>
     </View>
   );
 };
@@ -254,35 +304,104 @@ const styles = StyleSheet.create({
     borderRadius: wp(3),
     padding: wp(0.5),
   },
+  // modalOverlay: {
+  //   flex: 1,
+  //   backgroundColor: "rgba(0,0,0,0.6)",
+  //   justifyContent: "flex-end", // Push bottom sheet to bottom
+  //   paddingBottom: hp(4),       // Add safe padding at bottom
+  //   zIndex: 9999,
+  // },
+  // bottomSheet: {
+  //   height: hp(50),
+  //   backgroundColor: "#F0F0F0",
+  //   paddingTop: hp(3),
+  //   paddingBottom: hp(2),
+  //   borderTopLeftRadius: wp(4),
+  //   borderTopRightRadius: wp(4),
+  //   borderWidth: wp(0.4),
+  //   borderColor: COLORS.primary,
+  //   zIndex: 9999,
+  //   // position: "absolute", bottom: hp(4), left: 0, right: 0,
+  // },
+  // modalCloseButton: {
+  //   backgroundColor: COLORS.primary,
+  //   borderRadius: wp(4),
+  //   padding: wp(1.5),
+  //   zIndex: 9999,
+  // },
+  // dropdownItem: {
+  //   paddingVertical: hp(1.4),
+  //   paddingHorizontal: wp(5),
+  // },
   modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "flex-end", // Push bottom sheet to bottom
-    paddingBottom: hp(4),       // Add safe padding at bottom
-    zIndex: 9999,
-  },
-  bottomSheet: {
-    height: hp(50),
-    backgroundColor: "#F0F0F0",
-    paddingTop: hp(3),
-    paddingBottom: hp(2),
-    borderTopLeftRadius: wp(4),
-    borderTopRightRadius: wp(4),
-    borderWidth: wp(0.4),
-    borderColor: COLORS.primary,
-    zIndex: 9999,
-    // position: "absolute", bottom: hp(4), left: 0, right: 0,
-  },
-  modalCloseButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: wp(4),
-    padding: wp(1.5),
-    zIndex: 9999,
-  },
-  dropdownItem: {
-    paddingVertical: hp(1.4),
-    paddingHorizontal: wp(5),
-  },
+  flex: 1,
+  backgroundColor: "rgba(0,0,0,0.5)",
+  justifyContent: "flex-end",
+},
+bottomSheet: {
+  backgroundColor: "#fff",
+  borderTopLeftRadius: wp(6),
+  borderTopRightRadius: wp(6),
+  paddingTop: hp(1),
+  paddingBottom: hp(4),
+  paddingHorizontal: wp(5),
+},
+handle: {
+  alignSelf: "center",
+  width: wp(12),
+  height: hp(0.6),
+  borderRadius: hp(0.3),
+  backgroundColor: "#D9D9D9",
+  marginBottom: hp(1.5),
+},
+sheetHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: hp(1.5),
+},
+sheetTitle: {
+  fontFamily: "Poppins_600SemiBold",
+  fontSize: wp(4.2),
+  color: "#1E1E1E",
+},
+modalCloseButton: {
+  width: wp(9),
+  height: wp(9),
+  borderRadius: wp(4.5),
+  borderWidth: 1.5,
+  borderColor: "#E02424",
+  alignItems: "center",
+  justifyContent: "center",
+},
+dropdownItem: {
+  flexDirection: "row",
+  alignItems: "center",
+  paddingVertical: hp(1.3),
+},
+radioOuter: {
+  width: wp(5),
+  height: wp(5),
+  borderRadius: wp(2.5),
+  borderWidth: 1.5,
+  borderColor: "#8A8A8A",
+  alignItems: "center",
+  justifyContent: "center",
+  marginRight: wp(3),
+},
+radioOuterActive: { borderColor: COLORS.primary },
+radioInner: {
+  width: wp(2.6),
+  height: wp(2.6),
+  borderRadius: wp(1.3),
+  backgroundColor: COLORS.primary,
+},
+optionText: {
+  fontFamily: "Poppins_400Regular",
+  fontSize: wp(4),
+  color: "#333",
+},
+optionTextActive: { fontFamily: "Poppins_500Medium", color: COLORS.primary },
   dropdownText: {
     fontSize: wp(4.9),
     fontFamily: "Poppins_400Regular",
